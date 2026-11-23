@@ -1,6 +1,6 @@
 import { client } from '../services/http.client'
 import { ContestTypeEnum } from './useContestSettingsApi'
-import type { OrderScope } from './usePerformanceOrderApi'
+import type { CollisionKind, OrderScope } from './usePerformanceOrderApi'
 
 export enum RehearsalOrderRowTypeEnum {
     REHEARSAL = 'rehearsal',
@@ -15,6 +15,16 @@ export enum RehearsalOrderStatusEnum {
 export interface RehearsalDay {
     date: string // 'YYYY-MM-DD'
     startTime: string // 'HH:MM'
+    tracks?: { id?: string; roomNumber: number | null; accompanistId: string | null; accompanistName: string | null; label: string | null }[] // absent = the day keeps its tracks
+}
+
+/** One track of a day: rehearsals that run in parallel with the other tracks, in their own room and with their own pianist */
+export interface RehearsalTrackDto {
+    id: string
+    roomNumber: number | null
+    accompanistId: string | null // a pianist who is a user…
+    accompanistName: string | null // …or a typed name
+    label: string | null
 }
 
 /** The settings of one board (one per contest + round + category) */
@@ -27,6 +37,7 @@ export interface RehearsalBoardDto {
     defaultSlotMinutes: number
     defaultPauseMinutes: number
     defaultRoomNumber: number | null
+    defaultAccompanistId: string | null // fills the rows that have no pianist
 }
 
 /** One row of the board: a student's rehearsal or a pause */
@@ -34,6 +45,8 @@ export interface RehearsalOrderEntryDto {
     id: string
     position: number
     dayIndex: number | null // null = not placed on a day yet
+    trackId?: string | null // missing = the day's first track
+    accompanistOwn?: boolean // the student brings their own pianist (kept whatever the track's pianist)
     rowType: RehearsalOrderRowTypeEnum
     durationMinutes: number
     studentId: string | null
@@ -52,16 +65,17 @@ export interface RehearsalOrderEntryDto {
 /** The whole board as the screen shows it */
 export interface RehearsalBoardViewDto {
     board: RehearsalBoardDto
-    days: { dayIndex: number; date: string; startTime: string; rows: RehearsalOrderEntryDto[] }[]
+    days: { dayIndex: number; date: string; startTime: string; tracks: RehearsalTrackDto[]; rows: RehearsalOrderEntryDto[] }[]
     unplaced: RehearsalOrderEntryDto[]
 }
+
 
 /** One rehearsal that overlaps something else of the same student (information only) */
 export interface RehearsalCollisionDto {
     studentFullName: string
     date: string
     rehearsal: string // 'HH:MM–HH:MM'
-    otherKind: 'performance' | 'rehearsal' | 'masterclass' | 'activity'
+    otherKind: CollisionKind
     otherLabel: string
     other: string // 'HH:MM–HH:MM'
 }
@@ -82,6 +96,29 @@ export interface UpdateRehearsalEntryPayload {
     roomNumber?: number | null
     piece?: string | null
     label?: string | null
+    accompanistOwn?: false // back to the track's pianist (and follow the track from now on)
+}
+/** The result of importing a rehearsals file into the boards: any error = nothing written */
+export interface RehearsalImportResultDto {
+    imported: number
+    boards: number
+    errors: { row: number; reason: string }[]
+}
+/**
+ * A file download asks for a "blob", so when the server answers with an error, that error is a blob
+ * too and can't be read. This turns it back into the usual JSON error, then rethrows it, so the screen
+ * shows the real message instead of "something went wrong".
+ */
+export async function readBlobError(error: any): Promise<never> {
+    const data = error?.response?.data
+    if (data instanceof Blob) {
+        try {
+            error.response.data = JSON.parse(await data.text())
+        } catch {
+            // not JSON: leave it, the screen shows the generic message
+        }
+    }
+    throw error
 }
 
 /** Matches the backend's rehearsal-order.controller.ts */
@@ -108,9 +145,10 @@ export function useRehearsalOrderApi() {
         return client.post<{ count: number }>(`/rehearsal-order/fill-from-rehearsals?${scopeQuery(scope)}`).then(r => r.data)
     }
 
-    function moveEntry(id: string, targetDayIndex: number | null, targetPosition: number): Promise<void> {
-        const body: { targetDayIndex?: number; targetPosition: number } = { targetPosition }
+    function moveEntry(id: string, targetDayIndex: number | null, targetPosition: number, targetTrackId?: string): Promise<void> {
+        const body: { targetDayIndex?: number; targetPosition: number; targetTrackId?: string } = { targetPosition }
         if (targetDayIndex !== null) body.targetDayIndex = targetDayIndex
+        if (targetDayIndex !== null && targetTrackId) body.targetTrackId = targetTrackId
         return client.patch(`/rehearsal-order/${id}/move`, body).then(r => r.data)
     }
 
@@ -130,6 +168,14 @@ export function useRehearsalOrderApi() {
         return client.get<RehearsalCollisionDto[]>(`/rehearsal-order/collisions?${scopeQuery(scope)}`).then(r => r.data)
     }
 
+    /** Imports a rehearsals Excel straight into the boards of one contest and round (all or nothing) */
+    function importToBoards(contestType: ContestTypeEnum, round: string, file: File): Promise<RehearsalImportResultDto> {
+        const form = new FormData()
+        form.append('file', file)
+        const q = new URLSearchParams({ contestType, round })
+        return client.post<RehearsalImportResultDto>(`/rehearsal-order/import?${q}`, form).then(r => r.data)
+    }
+
     /** Downloads the rehearsal list (Excel), named as the server says */
     async function exportList(payload: ExportRehearsalListPayload): Promise<void> {
         const response = await client.request({
@@ -137,19 +183,32 @@ export function useRehearsalOrderApi() {
             method: 'post',
             data: payload,
             responseType: 'blob',
-        })
+        }).catch(readBlobError)
+
         const blob = response.data as Blob
         const disposition = response.headers['content-disposition'] as string | undefined
         const match = disposition?.match(/filename="?([^"]+)"?/)
         const link = document.createElement('a')
+
         link.href = URL.createObjectURL(blob)
         link.download = match?.[1] ?? 'rehearsals.xlsx'
         link.click()
+
         URL.revokeObjectURL(link.href)
     }
 
     function validateDay(scope: OrderScope, dayIndex: number): Promise<{ written: number }> {
         return client.post<{ written: number }>(`/rehearsal-order/validate?${scopeQuery(scope)}`, { dayIndex }).then(r => r.data)
+    }
+
+    /** Validates every day with rows — all or nothing */
+    function validateAll(scope: OrderScope): Promise<{ days: number; written: number; replaced: number }> {
+        return client.post(`/rehearsal-order/validate-all?${scopeQuery(scope)}`).then(r => r.data)
+    }
+
+    /** Unvalidates every validated day (removing the rehearsals they wrote) */
+    function unvalidateAll(scope: OrderScope): Promise<{ days: number; removed: number }> {
+        return client.post(`/rehearsal-order/unvalidate-all?${scopeQuery(scope)}`).then(r => r.data)
     }
 
     function unvalidateDay(scope: OrderScope, dayIndex: number): Promise<void> {
@@ -158,6 +217,6 @@ export function useRehearsalOrderApi() {
 
     return {
         getBoardView, updateBoard, generateFromPerformance, fillFromRehearsals, exportList,
-        moveEntry, updateEntry, removeEntry, insertPause, validateDay, unvalidateDay, getCollisions,
+        moveEntry, updateEntry, removeEntry, insertPause, validateDay, unvalidateDay, getCollisions, validateAll, unvalidateAll, importToBoards
     }
 }

@@ -36,12 +36,19 @@
         </select>
 
         <!-- The rehearsals Excel (any categories); a board then takes them with "Fill from imported rehearsals" -->
-        <button class="btn btn-secondary" :disabled="importing" @click="fileInput?.click()"
+        <button v-if="showOldImport" class="btn btn-secondary" :disabled="importing" @click="fileInput?.click()"
             :title="t('manager.rehearsalOrder.importHint')">
             <InlineSpinner v-if="importing" />
             <span v-else>📄 {{ t('manager.rehearsalOrder.importExcel') }}</span>
         </button>
         <input ref="fileInput" type="file" accept=".xlsx" style="display:none;" @change="onFileSelected" />
+        <!-- A rehearsals Excel straight into this round's boards (one per category in the file), all or nothing -->
+        <button class="btn btn-secondary" :disabled="importingBoards || !selectedRoundName"
+            :title="t('manager.rehearsalOrder.importBoardsHint')" @click="chooseBoardFile">
+            <InlineSpinner v-if="importingBoards" />
+            <span v-else>📥 {{ t('manager.rehearsalOrder.importBoards') }}</span>
+        </button>
+        <input ref="boardFileInput" type="file" accept=".xlsx" style="display:none;" @change="onBoardFileSelected" />
     </div>
 
     <div v-if="importResult" class="card" style="padding:1rem 1.25rem; margin-bottom:1rem;">
@@ -54,6 +61,24 @@
         <p class="muted-text">{{ t('manager.rehearsalOrder.importNext') }}</p>
         <button class="btn btn-secondary btn-sm" @click="importResult = null">{{ t('common.close') }}</button>
     </div>
+    <div v-if="boardImportResult" class="card" style="padding:1rem 1.25rem; margin-bottom:1rem;">
+        <p v-if="boardImportResult.errors.length === 0">
+            <strong>✅ {{ t('manager.rehearsalOrder.importBoardsDone', {
+                imported: boardImportResult.imported, boards:
+                    boardImportResult.boards
+            }) }}</strong>
+        </p>
+        <template v-else>
+            <p><strong>⚠ {{ t('manager.rehearsalOrder.importBoardsRefused', { count: boardImportResult.errors.length })
+                    }}</strong></p>
+            <ul class="import-errors">
+                <li v-for="(err, i) in boardImportResult.errors" :key="i">
+                    {{ t('manager.rehearsalOrder.importRow', { row: err.row }) }}: {{ err.reason }}
+                </li>
+            </ul>
+        </template>
+        <button class="btn btn-secondary btn-sm" @click="boardImportResult = null">{{ t('common.close') }}</button>
+    </div>
 
     <div v-if="!scopeReady" class="empty-state">
         <div class="empty-icon">🎹</div>
@@ -63,11 +88,13 @@
     <template v-else>
         <!-- The two ways to start (or start again) the board, and its settings -->
         <div class="section-row" style="margin-bottom:1rem;">
-            <button class="btn btn-primary" :disabled="!!busy" @click="startFrom('performance')">
+            <button class="btn btn-primary" :disabled="!!busy || noDays"
+                :title="noDays ? t('manager.rehearsalOrder.noDaysHint') : ''" @click="startFrom('performance')">
                 <InlineSpinner v-if="busy === 'performance'" />
                 <span v-else>🎯 {{ t('manager.rehearsalOrder.generateFromPerformance') }}</span>
             </button>
-            <button class="btn btn-secondary" :disabled="!!busy" @click="startFrom('rehearsals')">
+            <button v-if="showOldImport" class="btn btn-secondary" :disabled="!!busy || noDays"
+                :title="noDays ? t('manager.rehearsalOrder.noDaysHint') : ''" @click="startFrom('rehearsals')">
                 <InlineSpinner v-if="busy === 'rehearsals'" />
                 <span v-else>📥 {{ t('manager.rehearsalOrder.fillFromRehearsals') }}</span>
             </button>
@@ -80,6 +107,12 @@
             </button>
             <button class="btn btn-secondary" @click="openExport">📄 {{ t('manager.rehearsalOrder.exportList')
                 }}</button>
+            <button class="btn btn-primary" :disabled="!view || noDays || allBusy" @click="validateAll">
+                ✓ {{ t('manager.rehearsalOrder.validateAll') }}
+            </button>
+            <button class="btn btn-secondary" :disabled="!view || noDays || allBusy" @click="unvalidateAll">
+                🔓 {{ t('manager.rehearsalOrder.unvalidateAll') }}
+            </button>
         </div>
 
         <!-- Collision report (information only: nothing is blocked) -->
@@ -103,58 +136,121 @@
         <!-- The board's settings -->
         <div v-if="settingsOpen" class="card" style="padding:1rem 1.25rem; margin-bottom:1rem;">
             <h3 class="section-title" style="font-size:.95rem;">{{ t('manager.rehearsalOrder.daysTitle') }}</h3>
-            <div v-for="(day, i) in settingsForm.days" :key="i"
-                style="display:flex; gap:.5rem; align-items:flex-start; margin-bottom:.4rem;">
-                <div>
-                    <input class="form-input" :class="{ 'has-error': settingsErrors[`days.${i}.date`] }" type="date"
-                        v-model="day.date" />
-                    <span v-if="settingsErrors[`days.${i}.date`]" class="field-error">{{
-                        settingsErrors[`days.${i}.date`] }}</span>
+            <div v-for="(day, i) in settingsForm.days" :key="i" class="settings-day">
+                <div style="display:flex; gap:.5rem; align-items:flex-start; margin-bottom:.4rem;">
+                    <div>
+                        <input class="form-input" :class="{ 'has-error': settingsErrors[`days.${i}.date`] }" type="date"
+                            v-model="day.date" />
+                        <span v-if="settingsErrors[`days.${i}.date`]" class="field-error">{{
+                            settingsErrors[`days.${i}.date`] }}</span>
+                    </div>
+                    <div>
+                        <input class="form-input" :class="{ 'has-error': settingsErrors[`days.${i}.startTime`] }"
+                            type="time" v-model="day.startTime" />
+                        <span v-if="settingsErrors[`days.${i}.startTime`]" class="field-error">{{
+                            settingsErrors[`days.${i}.startTime`] }}</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" @click="settingsForm.days.splice(i, 1)">✕</button>
                 </div>
-                <div>
-                    <input class="form-input" :class="{ 'has-error': settingsErrors[`days.${i}.startTime`] }"
-                        type="time" v-model="day.startTime" />
-                    <span v-if="settingsErrors[`days.${i}.startTime`]" class="field-error">{{
-                        settingsErrors[`days.${i}.startTime`] }}</span>
+                <!-- The day's tracks (parallel rehearsals); a validated day's tracks are locked -->
+                <div class="settings-tracks">
+                    <div v-for="(track, j) in day.tracks" :key="j" class="settings-track">
+                        <input class="form-input" v-model="track.label" maxlength="60"
+                            :disabled="isDayValidatedByDate(day.date)"
+                            :placeholder="t('manager.rehearsalOrder.trackLabel')" />
+                        <div>
+                            <input class="form-input" type="number" min="1" v-model.number="track.roomNumber"
+                                :class="{ 'has-error': settingsErrors[`days.${i}.tracks.${j}.roomNumber`] }"
+                                :disabled="isDayValidatedByDate(day.date)"
+                                :placeholder="t('manager.rehearsalOrder.room')" />
+                            <span v-if="settingsErrors[`days.${i}.tracks.${j}.roomNumber`]" class="field-error">{{
+                                settingsErrors[`days.${i}.tracks.${j}.roomNumber`] }}</span>
+                        </div>
+                        <div>
+                            <select class="form-input" v-model="track.pianistChoice"
+                                :disabled="isDayValidatedByDate(day.date)">
+                                <option value="none">{{ t('manager.rehearsalOrder.pianistNone') }}</option>
+                                <option value="user">{{ t('manager.rehearsalOrder.pianistUser') }}</option>
+                                <option value="name">{{ t('manager.rehearsalOrder.pianistName') }}</option>
+                            </select>
+                            <select v-if="track.pianistChoice === 'user'" class="form-input"
+                                v-model="track.accompanistId"
+                                :class="{ 'has-error': settingsErrors[`days.${i}.tracks.${j}.accompanistId`] }"
+                                :disabled="isDayValidatedByDate(day.date)">
+                                <option value="">{{ t('manager.rehearsalOrder.pianistUserPlaceholder') }}</option>
+                                <option v-for="p in pianists" :key="p._id" :value="p._id">{{ p.firstnames }} {{
+                                    p.surnames
+                                }}</option>
+                            </select>
+                            <input v-if="track.pianistChoice === 'name'" class="form-input"
+                                v-model="track.accompanistName" maxlength="100"
+                                :class="{ 'has-error': settingsErrors[`days.${i}.tracks.${j}.accompanistName`] }"
+                                :disabled="isDayValidatedByDate(day.date)" />
+                            <span v-if="settingsErrors[`days.${i}.tracks.${j}.accompanistId`]" class="field-error">{{
+                                settingsErrors[`days.${i}.tracks.${j}.accompanistId`] }}</span>
+                            <span v-if="settingsErrors[`days.${i}.tracks.${j}.accompanistName`]" class="field-error">{{
+                                settingsErrors[`days.${i}.tracks.${j}.accompanistName`] }}</span>
+                        </div>
+                        <button class="btn btn-danger btn-sm"
+                            :disabled="day.tracks.length === 1 || isDayValidatedByDate(day.date)"
+                            @click="day.tracks.splice(j, 1)">✕</button>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" :disabled="isDayValidatedByDate(day.date)"
+                        @click="day.tracks.push(newTrack())">+ {{ t('manager.rehearsalOrder.addTrack') }}</button>
+                    <span v-if="settingsErrors[`days.${i}.tracks`]" class="field-error">{{
+                        settingsErrors[`days.${i}.tracks`] }}</span>
+                    <span v-if="isDayValidatedByDate(day.date)" class="field-hint">{{
+                        t('manager.rehearsalOrder.tracksLockedHint') }}</span>
+
                 </div>
-                <button class="btn btn-danger btn-sm" @click="settingsForm.days.splice(i, 1)">✕</button>
             </div>
-            <button class="btn btn-secondary btn-sm" @click="settingsForm.days.push({ date: '', startTime: '15:00' })">
-                + {{ t('manager.rehearsalOrder.addDay') }}
+
+        <button class="btn btn-secondary btn-sm" @click="settingsForm.days.push(newDay())">
+            + {{ t('manager.rehearsalOrder.addDay') }}
+        </button>
+
+        <div class="form-row" style="margin-top:1rem;">
+            <div class="form-group">
+                <label class="form-label">{{ t('manager.rehearsalOrder.slotMinutes') }}</label>
+                <input class="form-input" :class="{ 'has-error': settingsErrors.defaultSlotMinutes }" type="number"
+                    min="1" v-model.number="settingsForm.defaultSlotMinutes" />
+                <span v-if="settingsErrors.defaultSlotMinutes" class="field-error">{{
+                    settingsErrors.defaultSlotMinutes }}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ t('manager.rehearsalOrder.pauseMinutes') }}</label>
+                <input class="form-input" :class="{ 'has-error': settingsErrors.defaultPauseMinutes }" type="number"
+                    min="1" v-model.number="settingsForm.defaultPauseMinutes" />
+                <span v-if="settingsErrors.defaultPauseMinutes" class="field-error">{{
+                    settingsErrors.defaultPauseMinutes
+                }}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ t('manager.rehearsalOrder.defaultRoom') }}</label>
+                <input class="form-input" :class="{ 'has-error': settingsErrors.defaultRoomNumber }" type="number"
+                    min="1" v-model.number="settingsForm.defaultRoomNumber" />
+                <span v-if="settingsErrors.defaultRoomNumber" class="field-error">{{
+                    settingsErrors.defaultRoomNumber }}</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{{ t('manager.rehearsalOrder.defaultPianist') }}</label>
+            <select class="form-input" v-model="settingsForm.defaultAccompanistId" style="max-width:280px;">
+                <option value="">{{ t('manager.rehearsalOrder.defaultPianistNone') }}</option>
+                <option v-for="p in pianists" :key="p._id" :value="p._id">{{ p.firstnames }} {{ p.surnames }}
+                </option>
+            </select>
+            <span class="field-hint">{{ t('manager.rehearsalOrder.defaultPianistHint') }}</span>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" @click="settingsOpen = false">{{ t('common.cancel') }}</button>
+            <button class="btn btn-primary" :disabled="savingSettings" @click="saveSettings">
+                <InlineSpinner v-if="savingSettings" />
+                <span v-else>{{ t('common.save') }}</span>
             </button>
-
-            <div class="form-row" style="margin-top:1rem;">
-                <div class="form-group">
-                    <label class="form-label">{{ t('manager.rehearsalOrder.slotMinutes') }}</label>
-                    <input class="form-input" :class="{ 'has-error': settingsErrors.defaultSlotMinutes }" type="number"
-                        min="1" v-model.number="settingsForm.defaultSlotMinutes" />
-                    <span v-if="settingsErrors.defaultSlotMinutes" class="field-error">{{
-                        settingsErrors.defaultSlotMinutes }}</span>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">{{ t('manager.rehearsalOrder.pauseMinutes') }}</label>
-                    <input class="form-input" :class="{ 'has-error': settingsErrors.defaultPauseMinutes }" type="number"
-                        min="1" v-model.number="settingsForm.defaultPauseMinutes" />
-                    <span v-if="settingsErrors.defaultPauseMinutes" class="field-error">{{
-                        settingsErrors.defaultPauseMinutes
-                        }}</span>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">{{ t('manager.rehearsalOrder.defaultRoom') }}</label>
-                    <input class="form-input" :class="{ 'has-error': settingsErrors.defaultRoomNumber }" type="number"
-                        min="1" v-model.number="settingsForm.defaultRoomNumber" />
-                    <span v-if="settingsErrors.defaultRoomNumber" class="field-error">{{
-                        settingsErrors.defaultRoomNumber }}</span>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button class="btn btn-secondary" @click="settingsOpen = false">{{ t('common.cancel') }}</button>
-                <button class="btn btn-primary" :disabled="savingSettings" @click="saveSettings">
-                    <InlineSpinner v-if="savingSettings" />
-                    <span v-else>{{ t('common.save') }}</span>
-                </button>
-            </div>
+        </div>
         </div>
 
         <div v-if="loading" class="empty-state">
@@ -179,7 +275,7 @@
                             <template v-if="!isPause(row)">
                                 <strong>{{ row.studentFullName || '—' }}</strong>
                                 <div class="muted-text">🎹 {{ row.accompanistFullName || '—' }} · {{ row.durationMinutes
-                                    }}'</div>
+                                }}'</div>
                             </template>
                             <template v-else>{{ pauseText(row) }}</template>
                         </div>
@@ -187,7 +283,7 @@
                 </div>
 
                 <!-- One column per rehearsal day -->
-                <div v-for="(day, dayIdx) in view.days" :key="day.date" class="board-column">
+                <div v-for="(day, dayIdx) in view.days" :key="day.date" class="board-column day-column">
                     <div class="board-column-header">
                         <h3>{{ shortDayLabel(day.date, locale) }} · {{ day.startTime }}</h3>
                         <span v-if="isDayValidated(dayIdx)" class="badge badge-green badge-sm">
@@ -210,21 +306,33 @@
                             <span v-else>🔓 {{ t('manager.rehearsalOrder.unvalidate') }}</span>
                         </button>
                     </div>
-                    <VueDraggable v-model="dayRows[dayIdx]" class="board-list" :data-day-index="String(dayIdx)"
-                        group="rehearsal-order" :disabled="isDayValidated(dayIdx)" item-key="id" @end="onDragEnd">
-                        <div v-for="row in dayRows[dayIdx]" :key="row.id" class="entry-card"
-                            :class="{ 'entry-pause': isPause(row) }" @click="openRow(row)">
-                            <template v-if="!isPause(row)">
-                                <div class="entry-time">{{ row.startTime }}–{{ row.endTime }}</div>
-                                <strong>{{ row.studentFullName || '—' }}</strong>
-                                <div class="muted-text">
-                                    🎹 {{ row.accompanistFullName || '—' }}<span v-if="row.roomNumber"> · #{{
-                                        row.roomNumber }}</span>
+                    <!-- One list per track: tracks run in parallel, side by side (one track: looks as before) -->
+                    <div class="day-tracks">
+                        <div v-for="(track, trackIdx) in day.tracks" :key="track.id" class="day-track">
+                            <div v-if="day.tracks.length > 1" class="track-header">
+                                <strong v-if="track.label">{{ track.label }}</strong>
+                                <span>#{{ track.roomNumber ?? '—' }} · 🎹 {{ trackPianistName(track) }}</span>
+                            </div>
+                            <VueDraggable :model-value="trackRows[dayIdx]?.[trackIdx] ?? []"
+                                @update:model-value="setTrackRows(dayIdx, trackIdx, $event)" class="board-list"
+                                :data-day-index="String(dayIdx)" :data-track-index="String(trackIdx)"
+                                group="rehearsal-order" :disabled="isDayValidated(dayIdx)" item-key="id"
+                                @end="onDragEnd">
+                                <div v-for="row in trackRows[dayIdx]?.[trackIdx] ?? []" :key="row.id" class="entry-card"
+                                    :class="{ 'entry-pause': isPause(row) }" @click="openRow(row)">
+                                    <template v-if="!isPause(row)">
+                                        <div class="entry-time">{{ row.startTime }}–{{ row.endTime }}</div>
+                                        <strong>{{ row.studentFullName || '—' }}</strong>
+                                        <div class="muted-text">
+                                            🎹 {{ row.accompanistFullName || '—' }}<span v-if="row.roomNumber"> · #{{
+                                                row.roomNumber }}</span>
+                                        </div>
+                                    </template>
+                                    <template v-else>{{ row.startTime }} · {{ pauseText(row) }}</template>
                                 </div>
-                            </template>
-                            <template v-else>{{ row.startTime }} · {{ pauseText(row) }}</template>
+                            </VueDraggable>
                         </div>
-                    </VueDraggable>
+                    </div>
                 </div>
             </div>
         </template>
@@ -247,7 +355,7 @@
                             <input class="form-input" :class="{ 'has-error': rowErrors.durationMinutes }" type="number"
                                 min="1" v-model.number="rowForm.durationMinutes" />
                             <span v-if="rowErrors.durationMinutes" class="field-error">{{ rowErrors.durationMinutes
-                                }}</span>
+                            }}</span>
                         </div>
                         <div v-if="!rowForm.isPause" class="form-group">
                             <label class="form-label">{{ t('manager.rehearsalOrder.room') }}</label>
@@ -260,6 +368,9 @@
                     <template v-if="!rowForm.isPause">
                         <div class="form-group">
                             <label class="form-label">{{ t('manager.rehearsalOrder.pianist') }}</label>
+                            <label class="radio-row"><input type="radio" value="track"
+                                    v-model="rowForm.pianistChoice" />
+                                {{ t('manager.rehearsalOrder.pianistTrack') }}</label>
                             <label class="radio-row"><input type="radio" value="none" v-model="rowForm.pianistChoice" />
                                 {{ t('manager.rehearsalOrder.pianistNone') }}</label>
                             <label class="radio-row"><input type="radio" value="user" v-model="rowForm.pianistChoice" />
@@ -271,14 +382,14 @@
                                     p.surnames }}</option>
                             </select>
                             <span v-if="rowErrors.accompanistId" class="field-error">{{ rowErrors.accompanistId
-                                }}</span>
+                            }}</span>
                             <label class="radio-row"><input type="radio" value="name" v-model="rowForm.pianistChoice" />
                                 {{ t('manager.rehearsalOrder.pianistName') }}</label>
                             <input v-if="rowForm.pianistChoice === 'name'" class="form-input"
                                 :class="{ 'has-error': rowErrors.accompanistName }" v-model="rowForm.accompanistName"
                                 maxlength="100" />
                             <span v-if="rowErrors.accompanistName" class="field-error">{{ rowErrors.accompanistName
-                                }}</span>
+                            }}</span>
                         </div>
 
                         <div class="form-group">
@@ -357,7 +468,7 @@
                         :class="{ 'has-error': exportErrors[`pieceOther.${c}`] }" v-model="exportForm.pieceOther[c]"
                         maxlength="200" />
                     <span v-if="exportErrors[`pieceOther.${c}`]" class="field-error">{{ exportErrors[`pieceOther.${c}`]
-                    }}</span>
+                        }}</span>
                 </div>
 
                 <div v-if="exportError" class="error-banner">⚠️ {{ exportError }}</div>
@@ -387,7 +498,7 @@ import type { OrderScope } from '../composables/usePerformanceOrderApi'
 import { useUserRehearsalApi, type ImportUserRehearsalsResult } from '../composables/useUserRehearsalApi'
 import {
     useRehearsalOrderApi, RehearsalOrderRowTypeEnum, RehearsalOrderStatusEnum,
-    type RehearsalBoardViewDto, type RehearsalOrderEntryDto, type RehearsalCollisionDto,
+    type RehearsalBoardViewDto, type RehearsalOrderEntryDto, type RehearsalCollisionDto, type RehearsalTrackDto, type RehearsalImportResultDto
 } from '../composables/useRehearsalOrderApi'
 import { shortDayLabel } from '../utiles/date-label'
 
@@ -457,6 +568,8 @@ function onScopeChange() {
 
 // ── The board ──────────────────────────────────────────────────────────
 const view = ref<RehearsalBoardViewDto | null>(null)
+/** The board has no rehearsal days yet: it can't be built until they're added in ⚙ Settings */
+const noDays = computed(() => !!view.value && view.value.board.days.length === 0)
 const loading = ref(false)
 
 async function loadBoard() {
@@ -466,7 +579,11 @@ async function loadBoard() {
         view.value = await api.getBoardView(scope.value)
         // The draggable lists work on their own copies, refreshed from the server after every change
         unplacedRows.value = [...view.value.unplaced]
-        dayRows.value = view.value.days.map(d => [...d.rows])
+        trackRows.value = view.value.days.map(splitByTrack)
+        // Track headers show their pianist's name: load the pianists once if a day has several tracks
+        if (pianists.value.length === 0 && view.value.days.some(d => d.tracks.length > 1)) {
+            settingsApi.getPianists().then(list => { pianists.value = list }).catch(e => { pageError.value = extractErrorMessage(e) })
+        }
     } catch (e) {
         pageError.value = extractErrorMessage(e)
     } finally {
@@ -476,7 +593,35 @@ async function loadBoard() {
 
 // ── The columns and drag & drop (same logic as Performance Order) ──
 const unplacedRows = ref<RehearsalOrderEntryDto[]>([])
-const dayRows = ref<RehearsalOrderEntryDto[][]>([])
+/** The draggable lists of the days: one per track, [day][track], in the order of view.days[d].tracks */
+const trackRows = ref<RehearsalOrderEntryDto[][][]>([])
+/** All the rows of each day, every track together (for the counts and the validated check) */
+const dayRows = computed(() => trackRows.value.map(tracks => tracks.flat()))
+
+/**
+ * Splits a day's rows into its tracks. A row with no track, or whose track no longer exists, goes in the
+ * day's first track (same rule as the backend's trackIdOf), so no row ever disappears from the screen.
+ */
+function splitByTrack(day: RehearsalBoardViewDto['days'][number]): RehearsalOrderEntryDto[][] {
+    const ids = day.tracks.map(t => t.id)
+    const trackOf = (r: RehearsalOrderEntryDto) => (r.trackId && ids.includes(r.trackId) ? r.trackId : ids[0])
+    return day.tracks.map(track => day.rows.filter(r => trackOf(r) === track.id))
+}
+
+/** A track's list after a drag (the draggable hands back the new order) */
+function setTrackRows(dayIdx: number, trackIdx: number, list: RehearsalOrderEntryDto[]) {
+    const day = trackRows.value[dayIdx]
+    if (day) day[trackIdx] = list
+}
+
+/** The name shown in a track's header: the user's name, the typed one, or '—' */
+function trackPianistName(track: RehearsalTrackDto): string {
+    if (track.accompanistId) {
+        const p = pianists.value.find(x => x._id === track.accompanistId)
+        return p ? `${p.firstnames} ${p.surnames}` : '…'
+    }
+    return track.accompanistName || '—'
+}
 
 const isPause = (row: RehearsalOrderEntryDto) => row.rowType === RehearsalOrderRowTypeEnum.PAUSE
 /** A pause's text: its label, or "PAUSE 10'" */
@@ -493,11 +638,15 @@ async function onDragEnd(evt: { to: HTMLElement; newIndex?: number }) {
     if (evt.newIndex === undefined) return
     const attr = evt.to.dataset.dayIndex
     const targetDayIndex = attr === 'null' ? null : Number(attr)
-    const targetList = targetDayIndex === null ? unplacedRows.value : dayRows.value[targetDayIndex]
-    const moved = targetList[evt.newIndex]
+    // Each track of a day is its own list, marked with its place in view.days[d].tracks
+    const trackIndex = Number(evt.to.dataset.trackIndex ?? 0)
+    const targetList = targetDayIndex === null ? unplacedRows.value : trackRows.value[targetDayIndex]?.[trackIndex]
+    const moved = targetList?.[evt.newIndex]
     if (!moved) return
+    // The position is inside the track (that's what the backend expects)
+    const targetTrackId = targetDayIndex === null ? undefined : view.value?.days[targetDayIndex]?.tracks[trackIndex]?.id
     try {
-        await api.moveEntry(moved.id, targetDayIndex, evt.newIndex)
+        await api.moveEntry(moved.id, targetDayIndex, evt.newIndex, targetTrackId)
     } catch (e) {
         pageError.value = extractErrorMessage(e)
     } finally {
@@ -510,23 +659,91 @@ const settingsOpen = ref(false)
 const savingSettings = ref(false)
 const settingsErrors = ref<Record<string, string>>({})
 const settingsForm = ref({
-    days: [] as { date: string; startTime: string }[],
+    days: [] as { date: string; startTime: string; tracks: TrackForm[] }[],
     defaultSlotMinutes: 15 as number | '',
     defaultPauseMinutes: 10 as number | '',
     defaultRoomNumber: '' as number | '',
+    defaultAccompanistId: '', // '' = none
 })
+
+/** One track in the settings form (id '' = new: the backend gives it one) */
+type TrackForm = { id: string; label: string; roomNumber: number | ''; pianistChoice: 'none' | 'user' | 'name'; accompanistId: string; accompanistName: string }
+
+function trackToForm(t: RehearsalTrackDto): TrackForm {
+    return {
+        id: t.id,
+        label: t.label ?? '',
+        roomNumber: t.roomNumber ?? '',
+        pianistChoice: t.accompanistId ? 'user' : t.accompanistName ? 'name' : 'none',
+        accompanistId: t.accompanistId ?? '',
+        accompanistName: t.accompanistName ?? '',
+    }
+}
+
+/** A new track; the first track of a new day starts with the board's default room and pianist */
+function newTrack(withDefaults = false): TrackForm {
+    const room = withDefaults ? settingsForm.value.defaultRoomNumber : ''
+    const pianist = withDefaults ? settingsForm.value.defaultAccompanistId : ''
+    return { id: '', label: '', roomNumber: room, pianistChoice: pianist ? 'user' : 'none', accompanistId: pianist, accompanistName: '' }
+}
+
+function newDay() {
+    return { date: '', startTime: '15:00', tracks: [newTrack(true)] }
+}
+
+/** A track as the backend expects it: existing ids sent back as they are (keeps "main"), the chosen pianist only */
+function trackPayload(t: { id: string; label: string; roomNumber: number | null; pianistChoice: 'none' | 'user' | 'name'; accompanistId: string; accompanistName: string }) {
+    return {
+        ...(t.id ? { id: t.id } : {}),
+        label: t.label || null,
+        roomNumber: t.roomNumber,
+        accompanistId: t.pianistChoice === 'user' ? t.accompanistId : null,
+        accompanistName: t.pianistChoice === 'name' ? t.accompanistName : null,
+    }
+}
+
+/** Whether the board's day with this date is validated (its tracks can't change) */
+function isDayValidatedByDate(date: string): boolean {
+    const i = view.value?.days.findIndex(d => d.date === date) ?? -1
+    return i >= 0 && isDayValidated(i)
+}
+
+/**
+ * How many rows saving would send back to "not placed": the rows of a day that disappears (removed, or its
+ * date changed) and the rows of a removed track. Validated days are left out (the backend refuses those changes).
+ */
+function rowsLeftByNewSettings(formDays: { date: string; tracks: { id: string }[] }[]): number {
+    if (!view.value) return 0
+    let count = 0
+    view.value.days.forEach((vd, k) => {
+        if (isDayValidated(k)) return
+        const fd = formDays.find(d => d.date === vd.date)
+        if (!fd) {
+            count += dayRows.value[k]?.length ?? 0
+            return
+        }
+        vd.tracks.forEach((track, ti) => {
+            if (!fd.tracks.some(t => t.id === track.id)) count += trackRows.value[k]?.[ti]?.length ?? 0
+        })
+    })
+    return count
+}
 
 function toggleSettings() {
     if (!view.value) return
     if (!settingsOpen.value) {
         const b = view.value.board
         settingsForm.value = {
-            days: b.days.map(d => ({ ...d })),
+            days: view.value.days.map(d => ({ date: d.date, startTime: d.startTime, tracks: d.tracks.map(trackToForm) })),
             defaultSlotMinutes: b.defaultSlotMinutes,
             defaultPauseMinutes: b.defaultPauseMinutes,
             defaultRoomNumber: b.defaultRoomNumber ?? '',
+            defaultAccompanistId: b.defaultAccompanistId ?? '',
         }
         settingsErrors.value = {}
+        if (pianists.value.length === 0) {
+            settingsApi.getPianists().then(list => { pianists.value = list }).catch(e => { pageError.value = extractErrorMessage(e) })
+        }
     }
     settingsOpen.value = !settingsOpen.value
 }
@@ -539,14 +756,23 @@ async function saveSettings() {
     }
     settingsErrors.value = {}
     const s = result.data
+    const leaving = rowsLeftByNewSettings(s.days)
+    if (leaving > 0 && !confirm(t('manager.rehearsalOrder.confirmRowsUnplaced', { count: leaving }))) return
+
     savingSettings.value = true
     pageError.value = ''
     try {
         await api.updateBoard(scope.value, {
-            days: s.days,
+            // A validated day's tracks can't change: they're not sent, so the backend keeps them
+            days: s.days.map(d => ({
+                date: d.date,
+                startTime: d.startTime,
+                ...(isDayValidatedByDate(d.date) ? {} : { tracks: d.tracks.map(trackPayload) }),
+            })),
             defaultSlotMinutes: s.defaultSlotMinutes,
             defaultPauseMinutes: s.defaultPauseMinutes,
             defaultRoomNumber: s.defaultRoomNumber,
+            defaultAccompanistId: s.defaultAccompanistId || null,
         })
         settingsOpen.value = false
         await loadBoard()
@@ -575,7 +801,7 @@ const rowErrors = ref<Record<string, string>>({})
 const rowForm = ref({
     isPause: false,
     durationMinutes: 15 as number | '',
-    pianistChoice: 'none' as 'none' | 'user' | 'name',
+    pianistChoice: 'none' as 'track' | 'none' | 'user' | 'name',
     accompanistId: '',
     accompanistName: '',
     roomNumber: '' as number | '',
@@ -589,7 +815,8 @@ async function openRow(row: RehearsalOrderEntryDto) {
     rowForm.value = {
         isPause: isPause(row),
         durationMinutes: row.durationMinutes,
-        pianistChoice: row.accompanistId ? 'user' : row.accompanistName ? 'name' : 'none',
+        // A row that follows its track opens on "Track's pianist"; an own choice shows as it is
+        pianistChoice: !row.accompanistOwn ? 'track' : row.accompanistId ? 'user' : row.accompanistName ? 'name' : 'none',
         accompanistId: row.accompanistId ?? '',
         accompanistName: row.accompanistName ?? '',
         roomNumber: row.roomNumber ?? '',
@@ -628,11 +855,14 @@ async function saveRow() {
                 roomNumber: f.roomNumber,
                 piece: f.piece || null,
                 // The pianist: a user, a typed name, or none (both null)
-                ...(f.pianistChoice === 'user'
-                    ? { accompanistId: f.accompanistId }
-                    : f.pianistChoice === 'name'
-                        ? { accompanistName: f.accompanistName }
-                        : { accompanistId: null, accompanistName: null }),
+                // Track's pianist: back to following the track (a row not placed yet keeps its pianist for now)
+                ...(f.pianistChoice === 'track'
+                    ? (row.dayIndex === null ? {} : { accompanistOwn: false as const })
+                    : f.pianistChoice === 'user'
+                        ? { accompanistId: f.accompanistId }
+                        : f.pianistChoice === 'name'
+                            ? { accompanistName: f.accompanistName }
+                            : { accompanistId: null, accompanistName: null }),
             })
         rowModalOpen.value = false
         await loadBoard()
@@ -729,6 +959,41 @@ async function doExport() {
 useModalScrollLock(rowModalOpen, exportOpen)
 
 
+// ── All days at once: validate (all or nothing) / unvalidate ──
+const allBusy = ref(false)
+
+async function validateAll() {
+    if (!confirm(t('manager.rehearsalOrder.validateAllConfirm'))) return
+    allBusy.value = true
+    pageError.value = ''
+    infoMessage.value = ''
+    try {
+        const r = await api.validateAll(scope.value)
+        infoMessage.value = t('manager.rehearsalOrder.validatedAllInfo', { days: r.days, written: r.written, replaced: r.replaced })
+        await loadBoard()
+    } catch (e) {
+        pageError.value = extractErrorMessage(e)
+    } finally {
+        allBusy.value = false
+    }
+}
+
+async function unvalidateAll() {
+    if (!confirm(t('manager.rehearsalOrder.unvalidateAllConfirm'))) return
+    allBusy.value = true
+    pageError.value = ''
+    infoMessage.value = ''
+    try {
+        const r = await api.unvalidateAll(scope.value)
+        infoMessage.value = t('manager.rehearsalOrder.unvalidatedAllInfo', { days: r.days, removed: r.removed })
+        await loadBoard()
+    } catch (e) {
+        pageError.value = extractErrorMessage(e)
+    } finally {
+        allBusy.value = false
+    }
+}
+
 // ── Per-day actions: add a pause, validate (writes the students' rehearsals), unvalidate ──
 const dayBusy = ref<number | null>(null)
 
@@ -766,7 +1031,8 @@ const userRehearsalApi = useUserRehearsalApi()
 const fileInput = ref<HTMLInputElement | null>(null)
 const importing = ref(false)
 const importResult = ref<ImportUserRehearsalsResult | null>(null)
-
+/** The old import (file → students' rehearsals) is hidden on this screen for now: "Import into the boards" replaces it. Set to true to show it again. */
+const showOldImport = false
 async function onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
@@ -783,6 +1049,35 @@ async function onFileSelected(event: Event) {
         input.value = '' // allow choosing the same file again
     }
 }
+
+// ── Import a rehearsals Excel straight into this round's boards (all or nothing) ──
+const boardFileInput = ref<HTMLInputElement | null>(null)
+const importingBoards = ref(false)
+const boardImportResult = ref<RehearsalImportResultDto | null>(null)
+
+/** It replaces the boards of the categories in the file: ask first, then choose the file */
+function chooseBoardFile() {
+    if (confirm(t('manager.rehearsalOrder.importBoardsConfirm'))) boardFileInput.value?.click()
+}
+
+async function onBoardFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file) return
+    importingBoards.value = true
+    boardImportResult.value = null
+    pageError.value = ''
+    try {
+        boardImportResult.value = await api.importToBoards(contestType.value, selectedRoundName.value, file)
+        if (boardImportResult.value.errors.length === 0 && scopeReady.value) await loadBoard()
+    } catch (e) {
+        pageError.value = extractErrorMessage(e)
+    } finally {
+        importingBoards.value = false
+        input.value = '' // allow choosing the same file again
+    }
+}
+
 // ── Collision check: rehearsals overlapping a performance, masterclass, activity or other rehearsal ──
 const collisions = ref<RehearsalCollisionDto[] | null>(null)
 const checkingCollisions = ref(false)
@@ -877,6 +1172,32 @@ loadRounds()
     flex-wrap: wrap;
 }
 
+/* A day grows with its tracks (one track: as wide as before) */
+.day-column {
+    max-width: none;
+}
+
+.day-tracks {
+    display: flex;
+}
+
+.day-track {
+    width: 270px;
+    flex-shrink: 0;
+}
+
+.day-track+.day-track {
+    border-left: 1.5px dashed var(--border);
+}
+
+.track-header {
+    display: flex;
+    flex-direction: column;
+    padding: .5rem .75rem 0;
+    font-size: .75rem;
+    color: var(--muted);
+}
+
 .badge-sm {
     font-size: .65rem;
     padding: .1rem .45rem;
@@ -935,5 +1256,22 @@ loadRounds()
     padding-left: 1.25rem;
     font-size: .85rem;
     color: var(--red, #c00);
+}
+
+.settings-day {
+    margin-bottom: .75rem;
+}
+
+.settings-tracks {
+    margin-left: 1rem;
+    padding-left: .75rem;
+    border-left: 2px solid var(--border);
+}
+
+.settings-track {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    margin-bottom: .4rem;
 }
 </style>

@@ -114,7 +114,8 @@
               </div>
             </template>
             <template v-else>
-            <div class="entry-main entry-pause-label">⏸ {{ element.label }} · {{ element.stageDurationMinutes ?? element.durationMinutes }}'</div>
+              <div class="entry-main entry-pause-label">⏸ {{ element.label }} · {{ element.stageDurationMinutes ??
+                element.durationMinutes }}'</div>
             </template>
             <div class="entry-actions">
               <input class="entry-duration-input" type="number" min="1"
@@ -173,7 +174,8 @@
               </div>
             </template>
             <template v-else>
-            <div class="entry-main entry-pause-label">⏸ {{ element.label }} · {{ element.stageDurationMinutes ?? element.durationMinutes }}'</div>
+              <div class="entry-main entry-pause-label">⏸ {{ element.label }} · {{ element.stageDurationMinutes ??
+                element.durationMinutes }}'</div>
             </template>
             <div class="entry-actions">
               <button v-if="element.rowType === 'performance'" class="btn btn-secondary btn-sm"
@@ -354,6 +356,7 @@ const dayColumns = ref<PerformanceOrderEntryDto[][]>([])
 
 async function switchContestType(type: ContestTypeEnum) {
   infoMessage.value = ''
+  collisions.value = null
   contestType.value = type
   selectedRoundName.value = ''
   selectedCategory.value = ''
@@ -454,6 +457,7 @@ function onRoundOrCategoryChange() {
 
 async function loadBoard() {
   loadingBoard.value = true
+  collisions.value = null
   pageError.value = ''
   try {
     const scope = currentScope.value

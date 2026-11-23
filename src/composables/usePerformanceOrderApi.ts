@@ -1,6 +1,8 @@
 import { client } from '../services/http.client'
 import { ContestTypeEnum } from './useContestSettingsApi'
 
+/** What a collision is with (shared by Performance Order and Rehearsals) */
+export type CollisionKind = 'performance' | 'rehearsal' | 'masterclass' | 'activity' | 'room' | 'pianist'
 export enum PerformanceOrderRowTypeEnum {
   PERFORMANCE = 'performance',
   PAUSE = 'pause',
@@ -17,7 +19,7 @@ export interface PerformanceCollisionDto {
   studentFullName: string
   date: string
   performance: string // 'HH:MM–HH:MM', from the margin before warm-up to the end of stage time
-  otherKind: 'performance' | 'rehearsal' | 'masterclass' | 'activity'
+  otherKind: CollisionKind
   otherLabel: string
   other: string // 'HH:MM–HH:MM'
 }
