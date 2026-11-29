@@ -89,7 +89,8 @@
             <span v-else class="muted-text">—</span>
           </td>
           <td>
-           <span v-if="shownSlot(p).date">{{ shownSlot(p).date }} — {{ formatSlotTime(shownSlot(p).hour, shownSlot(p).minutes) }}</span>
+            <span v-if="shownSlot(p).date">{{ shownSlot(p).date }} — {{ formatSlotTime(shownSlot(p).hour,
+              shownSlot(p).minutes) }}</span>
             <span v-else class="muted-text">—</span>
           </td>
           <td>
@@ -129,23 +130,9 @@
         <!-- Student search — create only; editing a purchase never changes who the student is -->
         <div v-if="!editingPurchase" class="form-group">
           <label class="form-label">{{ t('manager.purchases.student') }}</label>
-          <div class="search-wrap">
-            <input class="form-input" :class="{ 'has-error': fieldErrors.studentEmail }" v-model="studentQuery"
-              :placeholder="t('manager.purchases.studentSearchPlaceholder')" @input="onStudentQueryChange"
-              @focus="showStudentResults = true" @blur="onStudentBlur" />
-            <div v-if="showStudentResults && studentResults.length > 0" class="results-dropdown">
-              <button v-for="u in studentResults" :key="u.id" type="button" class="result-row"
-                @mousedown.prevent="pickStudent(u)">
-                {{ u.firstnames }} {{ u.surnames }} — {{ u.email }} <span v-if="u.folderCode">({{ u.folderCode
-                }})</span>
-              </button>
-            </div>
-          </div>
+          <UserPicker v-model="pickedStudent" :roles="[RoleType.Contestant]"
+            :placeholder="t('manager.purchases.studentSearchPlaceholder')" :has-error="!!fieldErrors.studentEmail" />
           <span v-if="fieldErrors.studentEmail" class="field-error">{{ fieldErrors.studentEmail }}</span>
-          <div v-if="pickedStudent" class="selected-chip" style="margin-top:.5rem;">
-            <span>{{ pickedStudent.firstnames }} {{ pickedStudent.surnames }} — {{ pickedStudent.email }}</span>
-            <button class="clear-btn" type="button" @click="pickedStudent = null">✕</button>
-          </div>
         </div>
         <div v-else class="form-group">
           <label class="form-label">{{ t('manager.purchases.student') }}</label>
@@ -156,7 +143,8 @@
           <div class="detail-row">
             <span class="detail-label">{{ t('manager.purchases.columns.teacher') }}</span>
             <span>{{ shownSlot(editingPurchase).teacherRawName || '—' }}<span
-                v-if="shownSlot(editingPurchase).teacherEmail"> ({{ shownSlot(editingPurchase).teacherEmail }})</span></span>
+                v-if="shownSlot(editingPurchase).teacherEmail"> ({{ shownSlot(editingPurchase).teacherEmail
+                }})</span></span>
           </div>
           <div class="detail-row">
             <span class="detail-label">{{ t('manager.purchases.columns.slot') }}</span>
@@ -219,7 +207,8 @@
           <span v-if="fieldErrors.activityId" class="field-error">{{ fieldErrors.activityId }}</span>
           <select class="form-input" :class="{ 'has-error': fieldErrors.activityId }" v-model="form.activityId">
             <option v-if="!editingPurchase.activityId" value="">{{ t('manager.purchases.noMasterclass') }}</option>
-            <option v-else :value="editingPurchase.activityId">{{ t('manager.purchases.currentMasterclass') }}</option>
+            <option v-else :value="editingPurchase.activityId">{{ t('manager.purchases.currentMasterclass') }}
+            </option>
             <option v-for="a in freeMasterclasses" :key="a._id" :value="a._id">{{ masterclassLabel(a) }}</option>
           </select>
         </div>
@@ -248,7 +237,8 @@
               <option value="">{{ t('manager.purchases.noMasterclass') }}</option>
               <option v-for="a in freeMasterclasses" :key="a._id" :value="a._id">{{ masterclassLabel(a) }}</option>
             </select>
-            <p v-if="freeMasterclasses.length === 0" class="field-hint">{{ t('manager.purchases.noFreeMasterclasses') }}
+            <p v-if="freeMasterclasses.length === 0" class="field-hint">{{ t('manager.purchases.noFreeMasterclasses')
+            }}
             </p>
           </div>
         </template>
@@ -272,7 +262,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useManagerMasterclassPurchaseApi, type ImportPurchasesResult } from '../composables/useManagerMasterclassPurchaseApi'
 import { useManagerActivityApi } from '../composables/useManagerActivityApi'
-import { useManagerUserApi } from '../composables/useManagerUserApi'
+
 import { extractErrorMessage } from '../utiles/error.utiles'
 import InlineSpinner from './InlineSpinner.vue'
 import { zodErrorsToFieldMap } from '../utiles/zod.utiles'
@@ -282,13 +272,13 @@ import { PurchaseStatusEnum } from '../types/manager-masterclass-purchase.types'
 import type { MasterclassPurchaseDto } from '../types/manager-masterclass-purchase.types'
 import { ActivityTypeEnum } from '../types/manager-activity.types'
 import type { ActivityDto } from '../types/manager-activity.types'
-import type { ManagerUserBaseDto } from '../types/manager-user.types'
 import { TshirtEnum } from '../enums/user.enum'
+import UserPicker, { type PickedUser } from './UserPicker.vue'
+import { RoleType } from '../enums/roles.enum'
 
 const { t } = useI18n()
 const api = useManagerMasterclassPurchaseApi()
 const activityApi = useManagerActivityApi()
-const userApi = useManagerUserApi()
 
 const statusOptions = Object.values(PurchaseStatusEnum)
 const tshirtOptions = Object.values(TshirtEnum)
@@ -389,33 +379,8 @@ async function removePurchase(id: string) {
   }
 }
 
-// ── Student search (create only) ────────────────────────────────────────
-const studentQuery = ref('')
-const studentResults = ref<ManagerUserBaseDto[]>([])
-const showStudentResults = ref(false)
-const pickedStudent = ref<ManagerUserBaseDto | null>(null)
-let studentDebounce: ReturnType<typeof setTimeout> | undefined
-
-async function onStudentQueryChange() {
-  if (studentDebounce) clearTimeout(studentDebounce)
-  studentDebounce = setTimeout(async () => {
-    if (studentQuery.value.trim().length < 2) { studentResults.value = []; return }
-    try {
-      const data = await userApi.getUsers({ page: 1, limit: 10, textFilter: studentQuery.value.trim() })
-      studentResults.value = (data?.data ?? []).map(u => ({ id: u.id, email: u.email, firstnames: u.firstnames, surnames: u.surnames, folderCode: u.folderCode }))
-    } catch {
-      studentResults.value = []
-    }
-  }, 300)
-}
-function pickStudent(u: ManagerUserBaseDto) {
-  pickedStudent.value = u
-  showStudentResults.value = false
-  studentQuery.value = ''
-}
-function onStudentBlur() {
-  setTimeout(() => { showStudentResults.value = false }, 100)
-}
+// ── Student (create only): picked among contestants ──
+const pickedStudent = ref<PickedUser | null>(null)
 
 // ── Create/Edit modal ──────────────────────────────────────────────────
 const modalOpen = ref(false)
@@ -483,7 +448,6 @@ function masterclassLabel(a: ActivityDto): string {
 function openCreateModal() {
   editingPurchase.value = null
   pickedStudent.value = null
-  studentQuery.value = ''
   form.value = blankForm()
   formError.value = ''
   modalOpen.value = true
@@ -610,58 +574,6 @@ async function save() {
 
 .checkbox-row input {
   width: auto;
-}
-
-.search-wrap {
-  position: relative;
-}
-
-.results-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background: var(--white);
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
-  max-height: 200px;
-  overflow-y: auto;
-}
-
-.result-row {
-  display: block;
-  width: 100%;
-  padding: .6rem .8rem;
-  border: none;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-  font-size: .85rem;
-}
-
-.result-row:hover {
-  background: var(--gold-100, #f6efe0);
-}
-
-.selected-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  border: 1.5px solid var(--gold, #e8b84b);
-  background: var(--gold-50, #fdf8ee);
-  border-radius: 8px;
-  padding: .4rem .7rem;
-  font-size: .85rem;
-}
-
-.clear-btn {
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: var(--muted);
-  font-weight: 700;
 }
 
 .static-value {

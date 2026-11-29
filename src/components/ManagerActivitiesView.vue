@@ -164,28 +164,6 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">{{ t('manager.activities.columns.student') }}</label>
-            <template v-if="form.type === ActivityTypeEnum.MASTERCLASS">
-              <input class="form-input" :value="editingActivity?.studentFullName || '—'" disabled />
-              <span class="field-hint">{{ t('manager.activities.masterclassStudentHint') }}</span>
-            </template>
-            <template v-else>
-              <UserPicker v-model="form.student" :roles="[RoleType.Contestant]"
-                :placeholder="t('manager.activities.studentSearchPlaceholder')" />
-              <span v-if="legacyStudentEmail" class="field-error">
-                {{ t('manager.activities.legacyStudentNotFound', { email: legacyStudentEmail }) }}
-              </span>
-            </template>
-          </div>
-          <div class="form-group">
-            <label class="form-label">{{ t('manager.activities.folderCode') }}</label>
-            <input class="form-input" disabled
-              :value="(form.type === ActivityTypeEnum.MASTERCLASS ? editingActivity?.folderCode : form.student?.folderCode) || '—'" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
             <label class="form-label">{{ t('manager.activities.columns.type') }}</label>
             <select class="form-input" v-model="form.type" :disabled="!!editingActivity"
               :title="editingActivity ? t('manager.activities.typeImmutableHint') : ''">
