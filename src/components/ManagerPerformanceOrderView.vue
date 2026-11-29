@@ -30,7 +30,7 @@
     <select v-if="contestType === ContestTypeEnum.YOUTH" class="form-input filter-select" v-model="selectedCategory"
       @change="onRoundOrCategoryChange">
       <option value="" disabled>{{ t('manager.performanceOrder.selectCategory') }}</option>
-      <option v-for="c in availableCategoriesForRound" :key="c" :value="c">{{ c }}</option>
+      <option v-for="c in availableCategoriesForRound" :key="c" :value="c">{{ categoryLabel(c) }}</option>
     </select>
   </div>
 
@@ -333,6 +333,8 @@ import { zodErrorsToFieldMap } from '../utiles/zod.utiles'
 import { pauseFormSchema, entryDurationSchema, pianistChoiceSchema } from '../validation/performanceOrder.schema'
 import { useModalScrollLock } from '../composables/useModalScrollLock'
 import { shortDayLabel } from '../utiles/date-label'
+import { useCategoryLabel } from '../composables/useCategoryLabel'
+const { categoryLabel } = useCategoryLabel()
 
 const { t, locale } = useI18n()
 const api = usePerformanceOrderApi()
@@ -409,6 +411,7 @@ const availableCategoriesForRound = computed(() => {
   const round = rounds.value.find(r => r.name === selectedRoundName.value)
   return round?.categoryConfigs.map(c => c.category).filter((c): c is string => !!c) ?? []
 })
+
 
 const readyToLoadBoard = computed(() => {
   if (!selectedRoundName.value) return false
