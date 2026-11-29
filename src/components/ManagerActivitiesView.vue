@@ -116,20 +116,71 @@
       <div class="modal modal-wide">
         <h2 class="modal-title">{{ editingActivity ? t('manager.activities.editTitle') :
           t('manager.activities.createTitle') }}</h2>
+        <div class="form-group">
+          <label class="form-label">{{ t('manager.activities.columns.teacher') }}</label>
+          <template v-if="editingActivity">
+            <input class="form-input" disabled
+              :value="form.teacherEmail ? `${form.teacherRawName} (${form.teacherEmail})` : form.teacherRawName" />
+            <span class="field-hint">{{ t('manager.activities.teacherFixedHint') }}</span>
+          </template>
+          <template v-else>
+            <div class="teacher-mode">
+              <label>
+                <input type="radio" name="teacherMode" value="list" :checked="form.teacherMode === 'list'"
+                  @change="setTeacherMode('list')" />
+                {{ t('manager.activities.teacherFromList') }}
+              </label>
+              <label>
+                <input type="radio" name="teacherMode" value="outside" :checked="form.teacherMode === 'outside'"
+                  @change="setTeacherMode('outside')" />
+                {{ t('manager.activities.teacherOutside') }}
+              </label>
+            </div>
+            <template v-if="form.teacherMode === 'list'">
+              <UserPicker :model-value="form.teacher" @update:model-value="pickTeacher"
+                :roles="[RoleType.Artist, RoleType.Jury]"
+                :placeholder="t('manager.activities.teacherSearchPlaceholder')"
+                :has-error="!!(fieldErrors.teacherRawName || fieldErrors.teacherEmail)" />
+              <span v-if="fieldErrors.teacherRawName || fieldErrors.teacherEmail" class="field-error">
+                {{ t('manager.activities.teacherPickRequired') }}
+              </span>
+            </template>
+            <div v-else class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="teacherRawName">{{ t('manager.activities.teacherName') }}</label>
+                <input id="teacherRawName" name="teacherRawName" class="form-input"
+                  :class="{ 'has-error': fieldErrors.teacherRawName }" v-model="form.teacherRawName" />
+                <span v-if="fieldErrors.teacherRawName" class="field-error">{{ fieldErrors.teacherRawName }}</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="teacherEmail">{{ t('manager.activities.teacherEmail') }}</label>
+                <input id="teacherEmail" name="teacherEmail" type="email" class="form-input"
+                  :class="{ 'has-error': fieldErrors.teacherEmail }" v-model="form.teacherEmail" />
+                <span v-if="fieldErrors.teacherEmail" class="field-error">{{ fieldErrors.teacherEmail }}</span>
+              </div>
+            </div>
+          </template>
+        </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">{{ t('manager.activities.teacherName') }}</label>
-            <input class="form-input" :class="{ 'has-error': fieldErrors.teacherRawName }" v-model="form.teacherRawName"
-              :disabled="!!editingActivity"
-              :title="editingActivity ? t('manager.activities.teacherImmutableHint') : ''" />
-            <span v-if="fieldErrors.teacherRawName" class="field-error">{{ fieldErrors.teacherRawName }}</span>
+            <label class="form-label">{{ t('manager.activities.columns.student') }}</label>
+            <template v-if="form.type === ActivityTypeEnum.MASTERCLASS">
+              <input class="form-input" :value="editingActivity?.studentFullName || '—'" disabled />
+              <span class="field-hint">{{ t('manager.activities.masterclassStudentHint') }}</span>
+            </template>
+            <template v-else>
+              <UserPicker v-model="form.student" :roles="[RoleType.Contestant]"
+                :placeholder="t('manager.activities.studentSearchPlaceholder')" />
+              <span v-if="legacyStudentEmail" class="field-error">
+                {{ t('manager.activities.legacyStudentNotFound', { email: legacyStudentEmail }) }}
+              </span>
+            </template>
           </div>
           <div class="form-group">
-            <label class="form-label">{{ t('manager.activities.teacherEmail') }}</label>
-            <input class="form-input" :class="{ 'has-error': fieldErrors.teacherEmail }" v-model="form.teacherEmail"
-              :disabled="!!editingActivity" />
-            <span v-if="fieldErrors.teacherEmail" class="field-error">{{ fieldErrors.teacherEmail }}</span>
+            <label class="form-label">{{ t('manager.activities.folderCode') }}</label>
+            <input class="form-input" disabled
+              :value="(form.type === ActivityTypeEnum.MASTERCLASS ? editingActivity?.folderCode : form.student?.folderCode) || '—'" />
           </div>
         </div>
 
@@ -180,16 +231,17 @@
               <span class="field-hint">{{ t('manager.activities.masterclassStudentHint') }}</span>
             </template>
             <template v-else>
-              <input class="form-input" :class="{ 'has-error': fieldErrors.studentEmail }"
-                v-model="form.studentEmail" />
-              <span v-if="fieldErrors.studentEmail" class="field-error">{{ fieldErrors.studentEmail }}</span>
+              <UserPicker v-model="form.student" :roles="[RoleType.Contestant]"
+                :placeholder="t('manager.activities.studentSearchPlaceholder')" />
+              <span v-if="legacyStudentEmail" class="field-error">
+                {{ t('manager.activities.legacyStudentNotFound', { email: legacyStudentEmail }) }}
+              </span>
             </template>
           </div>
           <div class="form-group">
             <label class="form-label">{{ t('manager.activities.folderCode') }}</label>
-            <input v-if="form.type === ActivityTypeEnum.MASTERCLASS" class="form-input"
-              :value="editingActivity?.folderCode || '—'" disabled />
-            <input v-else class="form-input" v-model="form.folderCode" />
+            <input class="form-input" disabled
+              :value="(form.type === ActivityTypeEnum.MASTERCLASS ? editingActivity?.folderCode : form.student?.folderCode) || '—'" />
           </div>
         </div>
 
@@ -250,6 +302,7 @@ import type { UserBaseDto } from '../types/booking.types'
 import { useManagerUserApi } from '../composables/useManagerUserApi'
 import MultiUserSelector from './MultiUserSelector.vue'
 import { useManagerActivityApi, type ImportActivitiesResult } from '../composables/useManagerActivityApi'
+import UserPicker, { type PickedUser } from './UserPicker.vue'
 
 const { t } = useI18n()
 const api = useManagerActivityApi()
@@ -389,10 +442,16 @@ const editingActivity = ref<ActivityDto | null>(null)
 const saving = ref(false)
 const formError = ref('')
 
+/** How the teacher is given on create: picked from the user list, or typed (someone without an account) */
+type TeacherMode = 'list' | 'outside'
+
 interface FormState {
   type: ActivityTypeEnum
   teacherRawName: string
   teacherEmail: string
+  teacherMode: TeacherMode
+  /** The account picked in 'list' mode; its name and email fill the two fields above */
+  teacher: PickedUser | null
   date: string
   startTimeStr: string
   durationMinutes: number
@@ -400,20 +459,37 @@ interface FormState {
   label: string
   comments: string
   location: string
-  studentEmail: string
-  folderCode: string
+  student: PickedUser | null
   userIds: string[]
 }
 
 function blankForm(): FormState {
   return {
-    type: ActivityTypeEnum.MASTERCLASS, teacherRawName: '', teacherEmail: '',
+    type: ActivityTypeEnum.MASTERCLASS, teacherRawName: '', teacherEmail: '', teacherMode: 'list', teacher: null,
     date: '', startTimeStr: '09:00', durationMinutes: 45, roomId: undefined,
-    label: '', comments: '', location: '', studentEmail: '', folderCode: '', userIds: [],
+    label: '', comments: '', location: '', student: null, userIds: [],
   }
 }
 
 const form = ref<FormState>(blankForm())
+
+/** An older activity's typed student email that matches no contestant (asks to choose the student again) */
+const legacyStudentEmail = ref('')
+
+/** Older activities only stored a typed email: find that contestant, so saving links them for real */
+async function resolveLegacyStudent(email: string) {
+  try {
+    const page = await userApi.getUsers({ page: 1, limit: 10, textFilter: email, roleType: [RoleType.Contestant] })
+    const match = (page?.data ?? []).find(u => u.email.toLowerCase() === email.toLowerCase())
+    if (match) {
+      form.value.student = { id: match.id, email: match.email, firstnames: match.firstnames, surnames: match.surnames, folderCode: match.folderCode ?? null }
+    } else {
+      legacyStudentEmail.value = email
+    }
+  } catch {
+    legacyStudentEmail.value = email
+  }
+}
 
 // ── Field messages of the zod validation ──
 const activitySchema = computed(() => activityFormSchema(!editingActivity.value))
@@ -446,6 +522,8 @@ function openEditModal(a: ActivityDto) {
     type: a.type,
     teacherRawName: a.teacherRawName,
     teacherEmail: a.teacherEmail ?? '',
+    teacherMode: 'outside',
+    teacher: null,
     date: a.date,
     startTimeStr: `${a.hour.toString().padStart(2, '0')}:${a.minutes.toString().padStart(2, '0')}`,
     durationMinutes: a.endTime - a.startTime,
@@ -453,12 +531,27 @@ function openEditModal(a: ActivityDto) {
     label: a.label ?? '',
     comments: a.comments ?? '',
     location: a.location ?? '',
-    studentEmail: a.studentEmail ?? '',
-    folderCode: a.folderCode ?? '',
+    student: a.studentId
+      ? { id: a.studentId, email: a.studentEmail ?? '', firstnames: a.studentFullName ?? '', surnames: '', folderCode: a.folderCode ?? null }
+      : null,
     userIds: a.userIds ?? [],
   }
   formError.value = ''
   modalOpen.value = true
+}
+
+/** A teacher picked from the list: name and email come from their account (the backend takes them from there too) */
+function pickTeacher(user: PickedUser | null) {
+  form.value.teacher = user
+  form.value.teacherRawName = user ? `${user.firstnames} ${user.surnames}`.trim() : ''
+  form.value.teacherEmail = user?.email ?? ''
+}
+
+/** Switching how the teacher is given starts it empty, so a request never carries both */
+function setTeacherMode(mode: TeacherMode) {
+  if (form.value.teacherMode === mode) return
+  form.value.teacherMode = mode
+  pickTeacher(null)
 }
 
 async function save() {
@@ -490,9 +583,8 @@ async function save() {
         label: form.value.label.trim(),
         comments: form.value.comments || undefined,
         location: form.value.location.trim(), // empty = clear it
-        // A masterclass gets its student only from its purchase
-        studentEmail: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : form.value.studentEmail || undefined,
-        folderCode: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : form.value.folderCode || undefined,
+        // The student by id (null removes them); a masterclass's student comes from its purchase
+        studentId: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : (form.value.student?.id ?? null),
         userIds: form.value.userIds.length > 0 ? form.value.userIds : undefined,
       })
     } else {
@@ -500,6 +592,7 @@ async function save() {
         type: form.value.type,
         teacherRawName: form.value.teacherRawName,
         teacherEmail: form.value.teacherEmail || undefined,
+        teacherId: form.value.teacherMode === 'list' ? form.value.teacher?.id : undefined,
         date: form.value.date,
         hour: Number(hourStr),
         minutes: Number(minuteStr),
@@ -508,9 +601,7 @@ async function save() {
         label: form.value.label.trim() || undefined,
         comments: form.value.comments || undefined,
         location: form.value.location || undefined,
-        // A masterclass gets its student only from its purchase
-        studentEmail: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : form.value.studentEmail || undefined,
-        folderCode: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : form.value.folderCode || undefined,
+        studentId: form.value.type === ActivityTypeEnum.MASTERCLASS ? undefined : form.value.student?.id,
       })
     }
     modalOpen.value = false
@@ -552,5 +643,12 @@ defineExpose({ reload })
   font-size: .82rem;
   font-weight: 700;
   color: var(--muted);
+}
+
+.teacher-mode {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: .45rem;
+  font-size: .85rem;
 }
 </style>

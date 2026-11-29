@@ -32,6 +32,9 @@
       <div class="nav-item" :class="{ active: view === 'scheduleGen' }" @click="view = 'scheduleGen'">
         <span class="nav-icon">📄</span> {{ t('manager.nav.scheduleGen') }}
       </div>
+      <div class="nav-item" :class="{ active: view === 'programme' }" @click="view = 'programme'">
+        <span class="nav-icon">🗒️</span> {{ t('manager.nav.programme') }}
+      </div>
       <div class="nav-item" :class="{ active: view === 'bookingLimits' }" @click="view = 'bookingLimits'">
         <span class="nav-icon">⚖️</span> {{ t('manager.nav.bookingLimits') }}
       </div>
@@ -73,6 +76,7 @@
       <ManagerActivitiesView v-if="view === 'activities'" />
       <ManagerMasterclassPurchasesView v-if="view === 'purchases'" />
       <ManagerScheduleGenerationView v-if="view === 'scheduleGen'" />
+      <ManagerProgrammeView v-if="view === 'programme'" />
       <ManagerBookingLimitsView v-if="view === 'bookingLimits'" />
       <ManagerDiplomasView v-if="view === 'diplomas'" />
       <ManagerRehearsalOrderView v-if="view === 'rehearsals'" />
@@ -84,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import ManagerProgrammeView from '../components/ManagerProgrammeView.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -109,7 +114,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const sessionApi = useSessionApi()
 
-type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules'
+type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules' | 'programme'
 const view = ref<ViewName>('home')
 
 async function logout() {

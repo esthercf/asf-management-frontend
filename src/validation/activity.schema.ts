@@ -28,7 +28,6 @@ export function activityFormSchema(isCreate: boolean) {
                 .refine(isRealDate, { message: K + 'dateInvalid' }),
             startTimeStr: timeField({ required: K + 'startRequired', invalid: K + 'timeInvalid' }),
             durationMinutes: wholeNumberField({ required: K + 'durationRequired', invalid: K + 'durationInvalid' }, { min: 1 }),
-            studentEmail: z.string().trim(),
         })
         .superRefine((f, ctx) => {
             if (isCreate) {
@@ -40,9 +39,6 @@ export function activityFormSchema(isCreate: boolean) {
                 } else if (!f.teacherEmail && f.type === MASTERCLASS) {
                     ctx.addIssue({ code: 'custom', message: K + 'teacherEmailRequiredMasterclass', path: ['teacherEmail'] })
                 }
-            }
-            if (f.type !== MASTERCLASS && f.studentEmail && !EMAIL.test(f.studentEmail)) {
-                ctx.addIssue({ code: 'custom', message: K + 'emailInvalid', path: ['studentEmail'] })
             }
         })
         .refine((f) => {

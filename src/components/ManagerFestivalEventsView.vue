@@ -141,6 +141,31 @@
           </div>
         </div>
 
+        <!-- How the event appears in the programme -->
+        <div class="form-group">
+          <label class="form-label">{{ t('manager.festivalEvents.details') }}</label>
+          <textarea class="form-input" rows="2" maxlength="500" :class="{ 'has-error': fieldErrors.details }"
+            v-model="form.details" :placeholder="t('manager.festivalEvents.detailsHint')"></textarea>
+          <span v-if="fieldErrors.details" class="field-error">{{ fieldErrors.details }}</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">{{ t('manager.festivalEvents.programmeTime') }}</label>
+            <select class="form-input" v-model="form.programmeTime">
+              <option v-for="o in Object.values(ProgrammeTimeEnum)" :key="o" :value="o">
+                {{ t(`manager.festivalEvents.programmeTimeOptions.${o}`) }}
+              </option>
+            </select>
+          </div>
+          <div v-if="form.programmeTime === ProgrammeTimeEnum.CUSTOM" class="form-group">
+            <label class="form-label">{{ t('manager.festivalEvents.programmeTimeText') }}</label>
+            <input class="form-input" maxlength="60" :class="{ 'has-error': fieldErrors.programmeTimeText }"
+              v-model="form.programmeTimeText" />
+            <span v-if="fieldErrors.programmeTimeText" class="field-error">{{ fieldErrors.programmeTimeText }}</span>
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label">{{ t('manager.festivalEvents.appliesToHint') }}</label>
           <span v-if="fieldErrors.appliesTo" class="field-error">{{ fieldErrors.appliesTo }}</span>
@@ -179,9 +204,10 @@ import { SCHEDULE_CATEGORIES } from '../constants/scheduleCategories'
 import { zodErrorsToFieldMap } from '../utiles/zod.utiles'
 import { festivalEventFormSchema } from '../validation/festivalEvent.schema'
 import { useModalScrollLock } from '../composables/useModalScrollLock'
-import { FestivalEventTypeEnum } from '../types/manager-festival-event.types'
 import type { FestivalEventDto } from '../types/manager-festival-event.types'
 import type { EventStyleDto } from '../types/manager-event-style.types'
+import { FestivalEventTypeEnum } from '../enums/festival-event-type.enum'
+import { ProgrammeTimeEnum } from '../enums/program-time.enum'
 
 const { t } = useI18n()
 const api = useManagerFestivalEventApi()
@@ -286,6 +312,9 @@ interface FormState {
   startTimeStr: string // 'HH:mm', bridges to hour/minutes for the API
   endTimeStr: string
   location: string
+  details: string
+  programmeTime: ProgrammeTimeEnum
+  programmeTimeText: string
   styleId: string | undefined
 }
 
@@ -293,6 +322,7 @@ function blankForm(): FormState {
   return {
     label: '', eventType: FestivalEventTypeEnum.OTHER, date: '',
     startTimeStr: '09:00', endTimeStr: '09:45', location: '', styleId: undefined,
+    details: '', programmeTime: ProgrammeTimeEnum.RANGE, programmeTimeText: '',
   }
 }
 
@@ -336,6 +366,9 @@ function openEditModal(ev: FestivalEventDto) {
     startTimeStr: formatHM(ev.hour, ev.minutes),
     endTimeStr: formatHM(Math.floor(ev.endTime / 60), ev.endTime % 60),
     location: ev.location ?? '',
+    details: ev.details ?? '',
+    programmeTime: ev.programmeTime ?? ProgrammeTimeEnum.RANGE,
+    programmeTimeText: ev.programmeTimeText ?? '',
     styleId: ev.styleId,
   }
   appliesToSelected.value = [...ev.appliesTo]
@@ -361,6 +394,9 @@ async function save() {
 
     if (editingEvent.value) {
       await api.update(editingEvent.value._id, {
+        details: result.data.details || null,
+        programmeTime: result.data.programmeTime,
+        programmeTimeText: result.data.programmeTime === ProgrammeTimeEnum.CUSTOM ? result.data.programmeTimeText : null,
         label: form.value.label,
         eventType: form.value.eventType,
         date: form.value.date,
@@ -374,6 +410,9 @@ async function save() {
       })
     } else {
       await api.create({
+        details: result.data.details || null,
+        programmeTime: result.data.programmeTime,
+        programmeTimeText: result.data.programmeTime === ProgrammeTimeEnum.CUSTOM ? result.data.programmeTimeText : null,
         label: form.value.label,
         eventType: form.value.eventType,
         date: form.value.date,

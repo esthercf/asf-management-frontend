@@ -1,12 +1,5 @@
-export enum FestivalEventTypeEnum {
-  CONTEST = 'contest',
-  CONCERT = 'concert',
-  WORKSHOP = 'workshop',
-  CONFERENCE = 'conference',
-  MASTERCLASS = 'masterclass',
-  BREAK = 'break',
-  OTHER = 'other',
-}
+import { FestivalEventTypeEnum } from "../enums/festival-event-type.enum"
+import { ProgrammeTimeEnum } from "../enums/program-time.enum"
 
 /**
  * Matches Management's real festival-event.dto.ts exactly.
@@ -23,7 +16,10 @@ export interface FestivalEventDto {
   endTime: number
   hour: number
   minutes: number
-  location?: string
+  location?: string | null
+  details?: string | null
+  programmeTime?: ProgrammeTimeEnum
+  programmeTimeText?: string | null
   appliesTo: string[]
   styleId?: string
   _createdAt: string
@@ -38,7 +34,10 @@ export interface CreateFestivalEventDto {
   minutes: number
   endHour: number
   endMinutes: number
-  location?: string
+  location?: string | null
+  details?: string | null
+  programmeTime?: ProgrammeTimeEnum
+  programmeTimeText?: string | null
   appliesTo: string[]
   styleId?: string
 }
@@ -51,7 +50,10 @@ export interface UpdateFestivalEventDto {
   minutes?: number
   endHour?: number
   endMinutes?: number
-  location?: string
+  location?: string | null
+  details?: string | null
+  programmeTime?: ProgrammeTimeEnum
+  programmeTimeText?: string | null
   appliesTo?: string[]
   styleId?: string
 }
@@ -62,3 +64,4 @@ export interface GetFestivalEventsFilterDto {
   appliesTo?: string
   location?: string
 }
+

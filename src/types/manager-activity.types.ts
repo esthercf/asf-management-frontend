@@ -43,6 +43,8 @@ export interface CreateActivityDto {
   type: ActivityTypeEnum
   teacherRawName: string
   teacherEmail?: string
+  /** Set when the teacher was picked from the user list; the backend fills name and email from the account */
+  teacherId?: string
   date: string
   hour: number
   minutes: number
@@ -51,9 +53,7 @@ export interface CreateActivityDto {
   label?: string
   comments?: string
   location?: string
-  studentEmail?: string
-  studentId?: string
-  folderCode?: string
+  studentId?: string | null
   diplomaText?: string
   userIds?: string[]
 }
@@ -67,9 +67,7 @@ export interface UpdateActivityDto {
   comments?: string
   label?: string
   location?: string
-  studentEmail?: string
-  studentId?: string
-  folderCode?: string,
+  studentId?: string | null
   diplomaText?: string,
   userIds?: string[]
 }
