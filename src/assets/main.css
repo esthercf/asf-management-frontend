@@ -465,3 +465,8 @@ input, textarea, select {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* Import error lists: a very long word (e.g. a pasted cell) wraps instead of leaving its card */
+.import-errors li {
+  overflow-wrap: anywhere;
+}
