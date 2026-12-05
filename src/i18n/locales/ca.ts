@@ -105,7 +105,7 @@ const ca: AppLocale = {
       error: {
         empty: 'Si us plau, introdueix el correu i la contrasenya.',
         emptyEmail: 'Si us plau, introdueix el correu.',
-        failed: "Error d'inici de sessió. Torna-ho a provar.",
+        failed: "Correu o contrasenya incorrectes. Si el problema continua, espera 15 minuts o contacta amb l\'organització del festival.",
         resetFailed: 'Error en restablir la contrasenya. Torna-ho a provar.',
         noAccess: 'Aquest compte no té accés al tauler de gestió.',
       },

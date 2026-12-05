@@ -103,7 +103,7 @@ const es: AppLocale = {
       error: {
         empty: 'Por favor introduce tu correo y contraseña.',
         emptyEmail: 'Por favor introduce tu correo.',
-        failed: 'Error al iniciar sesión. Inténtalo de nuevo.',
+        failed: 'Correo o contraseña incorrectos. Si el problema continúa, espera 15 minutos o contacta con la organización del festival.',
         resetFailed: 'Error al restablecer la contraseña. Inténtalo de nuevo.',
         noAccess: 'Esta cuenta no tiene acceso al panel de gestión.',
       },

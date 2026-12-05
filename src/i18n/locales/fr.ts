@@ -69,7 +69,7 @@ const fr: AppLocale = {
       error: {
         empty: 'Veuillez entrer votre e-mail et votre mot de passe.',
         emptyEmail: 'Veuillez entrer votre e-mail.',
-        failed: 'Échec de la connexion. Veuillez réessayer.',
+        failed: 'E-mail ou mot de passe incorrect. Si le problème persiste, attendez 15 minutes ou contactez l\'organisation du festival.',
         resetFailed: 'Échec de la réinitialisation du mot de passe. Veuillez réessayer.',
         noAccess: "Ce compte n'a pas accès au tableau de bord de gestion.",
       },

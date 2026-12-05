@@ -69,7 +69,7 @@ const en = {
             error: {
                 empty: 'Please enter your email and password.',
                 emptyEmail: 'Please enter your email.',
-                failed: 'Login failed. Please try again.',
+                failed: 'Incorrect email or password. If the problem continues, wait 15 minutes or contact the festival organisers',
                 resetFailed: 'Password reset failed. Please try again.',
                 noAccess: "This account doesn't have access to the Management dashboard."
             }
