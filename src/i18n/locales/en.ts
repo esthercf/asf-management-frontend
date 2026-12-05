@@ -451,7 +451,9 @@ const en = {
         FestivalEventTimeTextRequiredError: 'Type the text to show as the time in the programme.',
         ActivityStudentInvalidError: 'The chosen student does not exist or is not a contestant.',
         MasterclassStudentFromPurchaseError: 'A masterclass gets its student from its purchase (Masterclass purchases screen).',
-        ActivityTeacherInvalidError: "The chosen teacher doesn't exist or isn't an artist or jury member"
+        ActivityTeacherInvalidError: "The chosen teacher doesn't exist or isn't an artist or jury member",
+        TooManyRequests: 'Too many requests. Please wait 15 minutes and try again.',
+        PurchaseStudentNotContestantError: 'This email belongs to an account that is not a contestant.'
     },
     manager: {
         panel: 'Management Panel',

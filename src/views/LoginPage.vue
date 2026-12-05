@@ -119,6 +119,10 @@ async function login() {
 
     router.push('/manager')
    } catch (e: any) {
+    if (e?.response?.status === 429) {
+      error.value = t('errors.TooManyRequests')
+      return
+    }
     const code = e?.response?.data?.code
     // te() genuinely checks whether the key exists — t() alone can't be
     // used for this, since it returns the raw key string itself (e.g.

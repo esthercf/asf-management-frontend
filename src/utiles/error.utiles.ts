@@ -34,6 +34,7 @@ export function extractErrorMessage(e: unknown): string {
   if (status === 401) return t('errors.Unauthorized')
   if (status === 403) return t('errors.Forbidden')
   if (status === 404) return t('errors.NotFound')
+  if (status === 429) return t('errors.TooManyRequests')
 
   // 3. Fall back to whatever message the backend sent raw (untranslated, last resort)
   if (err.response.data?.message) {

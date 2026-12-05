@@ -452,7 +452,9 @@ const ca: AppLocale = {
     FestivalEventTimeTextRequiredError: 'Escriu el text que es mostrarà com a hora al programa.',
     ActivityStudentInvalidError: 'L’estudiant triat no existeix o no és concursant.',
     MasterclassStudentFromPurchaseError: 'Una masterclass rep l’estudiant de la seva compra (pantalla de Compres de masterclasses).',
-    ActivityTeacherInvalidError: "El professor triat no existeix o no és artista ni jurat"
+    ActivityTeacherInvalidError: "El professor triat no existeix o no és artista ni jurat",
+    TooManyRequests: 'Massa intents. Espera 15 minuts i torna-ho a provar.',
+    PurchaseStudentNotContestantError: 'Aquest correu és d\'un compte que no és concursant.',
   },
   manager: {
     // (b)

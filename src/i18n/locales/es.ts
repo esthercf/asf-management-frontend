@@ -452,7 +452,10 @@ const es: AppLocale = {
     FestivalEventTimeTextRequiredError: 'Escriu el text que es mostrarà com a hora al programa.',
     ActivityStudentInvalidError: 'El estudiante elegido no existe o no es concursante.',
     MasterclassStudentFromPurchaseError: 'Una masterclass recibe su estudiante de su compra (pantalla de Compras de masterclasses).',
-    ActivityTeacherInvalidError: 'El profesor elegido no existe o no es artista ni jurado'  
+    ActivityTeacherInvalidError: 'El profesor elegido no existe o no es artista ni jurado',
+    TooManyRequests: 'Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.',
+    PurchaseStudentNotContestantError: 'Este correo pertenece a una cuenta que no es concursante.',
+
   },
   manager: {
     programme: {
