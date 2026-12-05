@@ -509,7 +509,7 @@
                 <div class="room-emoji">{{ sizeEmoji(room.size) }}</div>
               </div>
               <div class="room-details">
-                <span v-if="room.windows" class="room-detail">🪟 Windows</span>
+                <span v-if="room.windows" class="room-detail">🪟 {{ t('staff.overview.windows') }}</span>
                 <span class="room-detail">{{ room.size ?? 'N/A' }}</span>
               </div>
             </button>

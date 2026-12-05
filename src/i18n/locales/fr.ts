@@ -455,6 +455,7 @@ const fr: AppLocale = {
     ActivityTeacherInvalidError: 'Le professeur choisi n’existe pas ou n’est pas artiste ni membre du jury',
     TooManyRequests: 'Trop de tentatives. Patientez 15 minutes puis réessayez.',
     PurchaseStudentNotContestantError: 'Cet e-mail appartient à un compte qui n\'est pas candidat.',
+    RehearsalTrackClashError: 'Deux pistes du même jour partagent une salle ou un pianiste.'
   },
   manager: {
     home: {

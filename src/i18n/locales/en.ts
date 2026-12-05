@@ -453,7 +453,8 @@ const en = {
         MasterclassStudentFromPurchaseError: 'A masterclass gets its student from its purchase (Masterclass purchases screen).',
         ActivityTeacherInvalidError: "The chosen teacher doesn't exist or isn't an artist or jury member",
         TooManyRequests: 'Too many requests. Please wait 15 minutes and try again.',
-        PurchaseStudentNotContestantError: 'This email belongs to an account that is not a contestant.'
+        PurchaseStudentNotContestantError: 'This email belongs to an account that is not a contestant.',
+        RehearsalTrackClashError: 'Two tracks of the same day share a room or a pianist.'
     },
     manager: {
         panel: 'Management Panel',
