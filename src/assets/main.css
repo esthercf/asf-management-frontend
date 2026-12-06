@@ -148,7 +148,8 @@ input, textarea, select {
 /* ── Sidebar ────────────────────────────────────────── */
 .sidebar {
   width: 240px;
-  min-height: 100vh;
+  height: 100vh;      /* exactly the window height… */
+  overflow-y: auto;   /* …and the menu scrolls on its own when it doesn't fit */
   background: var(--navy-deep);
   border-right: none;
   display: flex;
@@ -245,7 +246,8 @@ input, textarea, select {
 .user-chip-info .role { font-size: .72rem; color: rgba(255,255,255,.45); font-weight: 600; }
 
 /* ── Main content ───────────────────────────────────── */
-.main { flex: 1; padding: 2.5rem 2.5rem 3rem; overflow-x: hidden; }
+/* min-width: 0 lets the content area shrink; wide tables scroll instead of being cut off */
+.main { flex: 1; min-width: 0; padding: 2.5rem 2.5rem 3rem; overflow-x: auto; }
 
 .page-header { margin-bottom: 2rem; }
 .page-header h1 {
@@ -469,4 +471,10 @@ input, textarea, select {
 /* Import error lists: a very long word (e.g. a pasted cell) wraps instead of leaving its card */
 .import-errors li {
   overflow-wrap: anywhere;
+}
+
+/* Narrower windows: slimmer menu and less padding, so more of each screen fits */
+@media (max-width: 900px) {
+  .sidebar { width: 200px; padding: 1.5rem .75rem; }
+  .main { padding: 1.5rem 1rem 2rem; }
 }
