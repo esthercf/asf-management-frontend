@@ -15,11 +15,9 @@ export function useSessionApi() {
     return client.post('/sessions/logout').then(r => r.data)
   }
 
-  function refresh(userId: string, refreshToken: string): Promise<SessionDto> {
-    return client.post<SessionDto>(
-      '/sessions/refresh',
-      { userId, refreshToken }
-    ).then(r => r.data)
+  /** The refresh token travels in its httpOnly cookie: nothing to send */
+  function refresh(): Promise<SessionDto> {
+    return client.post<SessionDto>('/sessions/refresh').then(r => r.data)
   }
 
 

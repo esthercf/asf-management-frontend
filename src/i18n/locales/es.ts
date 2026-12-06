@@ -95,7 +95,7 @@ const es: AppLocale = {
       sub: 'Inicia sesión en tu cuenta.',
       email: 'Correo electrónico',
       password: 'Contraseña',
-      emailPlaceholder: 'tú@universidad.edu',
+      emailPlaceholder: 'tú@email.sax',
       passwordPlaceholder: '••••••••',
       submit: 'Iniciar sesión',
       submitting: 'Iniciando sesión…',

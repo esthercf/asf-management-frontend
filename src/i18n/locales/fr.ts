@@ -61,7 +61,7 @@ const fr: AppLocale = {
       sub: 'Connectez-vous à votre compte.',
       email: 'E-mail',
       password: 'Mot de passe',
-      emailPlaceholder: 'vous@universite.edu',
+      emailPlaceholder: 'vous@email.sax',
       passwordPlaceholder: '••••••••',
       submit: 'Se connecter',
       submitting: 'Connexion…',

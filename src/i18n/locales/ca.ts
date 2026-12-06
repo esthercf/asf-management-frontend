@@ -97,7 +97,7 @@ const ca: AppLocale = {
       sub: 'Inicia sessió al teu compte.',
       email: 'Correu electrònic',
       password: 'Contrasenya',
-      emailPlaceholder: 'tu@universitat.edu',
+      emailPlaceholder: 'tu@email.sax',
       passwordPlaceholder: '••••••••',
       submit: 'Inicia sessió',
       submitting: 'Iniciant sessió…',

@@ -1,15 +1,12 @@
 import { RoleType } from "../enums/roles.enum"
 
+/** What the server returns at login/refresh: who is logged in. The tokens stay in httpOnly cookies */
 export interface SessionDto {
-  accessToken:  string
-  refreshToken: string
-  userId:       string
-  roles:        RoleType[]
+  userId: string
+  roles: RoleType[]
 }
 
 export interface AuthState {
-  accessToken: string | null
-  refreshToken: string | null
   userId: string | null
   roles: RoleType[]
 }

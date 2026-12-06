@@ -16,7 +16,7 @@
       <div class="form-group">
         <label class="form-label">{{ t('auth.login.email') }}</label>
         <input class="form-input" :class="{ 'has-error': fieldErrors.email }" type="email" v-model="email"
-          placeholder="you@university.edu" @keydown.enter="login" />
+          placeholder="you@email.sax" @keydown.enter="login" />
         <span v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</span>
 
       </div>

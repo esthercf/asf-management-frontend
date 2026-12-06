@@ -8,20 +8,12 @@ export const client: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE,
   withCredentials: true,
 })
-/**interceptor:without interceptor this should be done manually in every single API call
- * Attach access token to every request*/
-client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const auth = useAuthStore();
 
-  if (auth.accessToken) {
-    config.headers.Authorization = `Bearer ${auth.accessToken}`
-  }
-  return config
-})
 
 // On 401 (or 403 InvalidTokenException) try refresh once, queue concurrent requests, redirect on failure
 let isRefreshing = false
-let queue: Array<() => void> = []
+/** Requests that failed while a refresh was running: retried if it succeeds, rejected if it fails */
+let queue: Array<{ retry: () => void; fail: (reason: unknown) => void }> = []
 
 client.interceptors.response.use(
   (res) => res,// request succeeded just pass it through, do nothing
@@ -37,38 +29,41 @@ client.interceptors.response.use(
     // into a doomed refresh attempt that ends in a hard redirect before
     // the real error ever surfaces.
     const isLoginRequest = original?.url?.endsWith('/sessions') && original?.method?.toLowerCase() === 'post'
-
+    // The refresh and logout calls themselves are never refreshed and retried (that would loop)
+    const isSessionCall = !!original?.url && /\/sessions\/(refresh|logout)$/.test(original.url)
     // Backend signals an expired/invalid token two different ways depending on the endpoint:
     // a plain 401, or a 403 with code 'InvalidTokenException'. Both should trigger the same
     // silent refresh-and-retry flow.
     const isExpiredToken =
-      !isLoginRequest &&
+      !isLoginRequest && !isSessionCall &&
       (error.response?.status === 401 ||
         (error.response?.status === 403 && error.response?.data?.code === 'InvalidTokenException'))
-   
-        if (isExpiredToken && !original._retry) {// token expired && we haven't already tried once (prevents infinite loops)
+
+    if (isExpiredToken && !original._retry) {// token expired && we haven't already tried once (prevents infinite loops)
       original._retry = true
 
       if (isRefreshing) {
-        return new Promise((resolve) => {
-          queue.push(() => resolve(client(original)))
+        return new Promise((resolve, reject) => {
+          queue.push({ retry: () => resolve(client(original)), fail: reject })
         })
       }
 
       isRefreshing = true
       try {
         await auth.refresh()
-        queue.forEach(fn => fn())
+        queue.forEach(item => item.retry())
         queue = []
         return client(original)
-      } catch {
-        auth.clear() // delete tokens from store + localStorage
-        window.location.href = '/login'// kick user back to login page
+      } catch (refreshError) {
+        queue.forEach(item => item.fail(refreshError))
+        queue = []
+        auth.clear() // forget who was logged in (the server already removed the cookies)
+        window.location.href = '/login' // back to the login page
       } finally {
         isRefreshing = false // always reset the flag, success or failure
       }
     }
-      // LoginPage.vue already shows its own, correct local error message
+    // LoginPage.vue already shows its own, correct local error message
     // for a failed login — the global toast here would otherwise show
     // a misleading "session expired" message instead.
     if (!isExpiredToken && !isLoginRequest) {

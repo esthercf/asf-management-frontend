@@ -61,7 +61,7 @@ const en = {
             sub: 'Sign in to your account.',
             email: 'Email',
             password: 'Password',
-            emailPlaceholder: 'you@university.edu',
+            emailPlaceholder: 'you@email.sax',
             passwordPlaceholder: '••••••••',
             submit: 'Sign in',
             submitting: 'Signing in…',
