@@ -38,6 +38,9 @@
       <div class="nav-item" :class="{ active: view === 'bookingLimits' }" @click="view = 'bookingLimits'">
         <span class="nav-icon">⚖️</span> {{ t('manager.nav.bookingLimits') }}
       </div>
+      <div class="nav-item" :class="{ active: view === 'faq' }" @click="view = 'faq'">
+        <span class="nav-icon">📋</span> {{ t('manager.nav.faq') }}
+      </div>
       <div class="nav-item" :class="{ active: view === 'diplomas' }" @click="view = 'diplomas'">
         <span class="nav-icon">🎓</span> {{ t('manager.nav.diplomas') }}
       </div>
@@ -78,6 +81,7 @@
       <ManagerScheduleGenerationView v-if="view === 'scheduleGen'" />
       <ManagerProgrammeView v-if="view === 'programme'" />
       <ManagerBookingLimitsView v-if="view === 'bookingLimits'" />
+       <ManagerFaqView v-if="view === 'faq'" />
       <ManagerDiplomasView v-if="view === 'diplomas'" />
       <ManagerRehearsalOrderView v-if="view === 'rehearsals'" />
       <ManagerContestSettingsView v-if="view === 'contestSettings'" />
@@ -108,13 +112,14 @@ import ManagerRehearsalOrderView from '../components/ManagerRehearsalOrderView.v
 import ManagerContestSettingsView from '../components/ManagerContestSettingsView.vue'
 import ManagerPerformanceOrderView from '../components/ManagerPerformanceOrderView.vue'
 import ManagerDaySchedulesView from '../components/ManagerDaySchedulesView.vue'
+import ManagerFaqView from '../components/ManagerFaqView.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const sessionApi = useSessionApi()
 
-type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules' | 'programme'
+type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'faq' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules' | 'programme'
 const view = ref<ViewName>('home')
 
 async function logout() {

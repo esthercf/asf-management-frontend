@@ -458,7 +458,31 @@ const ca: AppLocale = {
     RehearsalTrackClashError: 'Dues pistes del mateix dia comparteixen sala o pianista.',
   },
   manager: {
-    // (b)
+    faq: {
+      title: 'Normes i FAQ',
+      subtitle: "El que els concursants llegeixen a Booking. L'anglès és obligatori; els altres idiomes mostren l'anglès fins que es tradueixin.",
+      create: 'Nova entrada',
+      createTitle: 'Nova entrada',
+      editTitle: "Editar l'entrada",
+      section: 'Secció',
+      sections: { rules: 'Normes', faq: 'FAQ' },
+      entryTitle: 'Títol',
+      entryText: 'Text',
+      formatHint: 'Fes servir **paraula** per a negreta, i una línia en blanc per a un paràgraf nou.',
+      languagesFilled: 'Idiomes omplerts',
+      empty: 'Encara no hi ha entrades en aquesta secció.',
+      moveUp: 'Pujar',
+      moveDown: 'Baixar',
+      deleteConfirm: 'Esborrar «{title}» en tots els idiomes?',
+      changedByOther: "Algú altre ha canviat aquesta entrada mentrestant. Tanca aquesta finestra i torna-la a obrir per veure'n la versió.",
+      validation: {
+        englishRequired: "L'anglès és obligatori.",
+        titleRequired: 'Afegeix un títol, o deixa aquest idioma completament buit.',
+        textRequired: 'Afegeix un text, o deixa aquest idioma completament buit.',
+        titleTooLong: 'El títol és massa llarg (màx. 150 caràcters).',
+        textTooLong: 'El text és massa llarg (màx. 3000 caràcters).',
+      },
+    },
     programme: {
       title: 'Programa',
       subtitle: 'El programa del festival, dia a dia, per copiar a les diapositives. Es genera a partir dels esdeveniments i després s’edita pel seu compte.',
@@ -1087,6 +1111,7 @@ const ca: AppLocale = {
       genders: { FEMALE: 'Dona', MALE: 'Home', OTHER: 'Altre' },
     },
     nav: {
+      faq: 'Normes i FAQ',
       programme: 'Programa',
       activities: 'Activitats',
       bookingLimits: 'Límits de reserva',

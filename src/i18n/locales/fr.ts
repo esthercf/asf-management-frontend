@@ -458,6 +458,31 @@ const fr: AppLocale = {
     RehearsalTrackClashError: 'Deux pistes du même jour partagent une salle ou un pianiste.'
   },
   manager: {
+    faq: {
+      title: 'Règles et FAQ',
+      subtitle: "Ce que les participants lisent dans Booking. L'anglais est obligatoire ; les autres langues affichent l'anglais tant qu'elles ne sont pas traduites.",
+      create: 'Nouvelle entrée',
+      createTitle: 'Nouvelle entrée',
+      editTitle: "Modifier l'entrée",
+      section: 'Section',
+      sections: { rules: 'Règles', faq: 'FAQ' },
+      entryTitle: 'Titre',
+      entryText: 'Texte',
+      formatHint: 'Utilisez **mot** pour le gras, et une ligne vide pour un nouveau paragraphe.',
+      languagesFilled: 'Langues remplies',
+      empty: 'Aucune entrée dans cette section pour le moment.',
+      moveUp: 'Monter',
+      moveDown: 'Descendre',
+      deleteConfirm: 'Supprimer « {title} » dans toutes les langues ?',
+      changedByOther: "Quelqu'un d'autre a modifié cette entrée entre-temps. Fermez cette fenêtre et rouvrez-la pour voir sa version.",
+      validation: {
+        englishRequired: "L'anglais est obligatoire.",
+        titleRequired: 'Ajoutez un titre, ou laissez cette langue complètement vide.',
+        textRequired: 'Ajoutez un texte, ou laissez cette langue complètement vide.',
+        titleTooLong: 'Le titre est trop long (150 caractères max.).',
+        textTooLong: 'Le texte est trop long (3000 caractères max.).',
+      },
+    },
     home: {
       nav: 'Aperçu',
       title: 'Aperçu',
@@ -1034,6 +1059,7 @@ const fr: AppLocale = {
     loginTagline: 'Andorra Sax Fest — Gestion',
     manage: 'Gérer',
     nav: {
+      faq: 'Règles et FAQ',
       programme: 'Programme',
       activities: 'Activités',
       bookingLimits: 'Limites de réservation',
