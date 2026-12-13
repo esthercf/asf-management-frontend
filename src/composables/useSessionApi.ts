@@ -42,13 +42,10 @@ export function usePasswordApi() {
     })
   }
   // Update password while logged in (protected)
-  async function updateAuthenticated(newPassword: string): Promise<void> {
-    await client.post('/users/password', { password: newPassword })
-  }
+
 
   return {
     requestReset,
     updateAnonymous,
-    updateAuthenticated,
   }
 }

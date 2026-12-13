@@ -65,7 +65,14 @@
            non-functional stubs. -->
 
       <div class="sidebar-footer">
-        <button class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;" @click="logout">
+        <div v-if="auth.displayName" class="user-chip">
+          <div class="avatar avatar-sage">{{ auth.initials }}</div>
+          <div class="user-chip-info">
+            <div class="name">{{ auth.displayName }}</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="width:100%; margin-top:.75rem; justify-content:center;"
+          @click="logout">
           {{ t('auth.logout') }}
         </button>
       </div>
@@ -81,7 +88,7 @@
       <ManagerScheduleGenerationView v-if="view === 'scheduleGen'" />
       <ManagerProgrammeView v-if="view === 'programme'" />
       <ManagerBookingLimitsView v-if="view === 'bookingLimits'" />
-       <ManagerFaqView v-if="view === 'faq'" />
+      <ManagerFaqView v-if="view === 'faq'" />
       <ManagerDiplomasView v-if="view === 'diplomas'" />
       <ManagerRehearsalOrderView v-if="view === 'rehearsals'" />
       <ManagerContestSettingsView v-if="view === 'contestSettings'" />
@@ -93,7 +100,7 @@
 
 <script setup lang="ts">
 import ManagerProgrammeView from '../components/ManagerProgrammeView.vue'
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
@@ -128,4 +135,7 @@ async function logout() {
     router.push('/login')
   }
 }
+onMounted(() => {
+  void auth.loadDisplayName()
+})
 </script>

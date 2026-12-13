@@ -1,11 +1,11 @@
 /**
- * This logic must satisfy the institutionCreateSchema password rules.
+ * Must satisfy the backend's isStrongPassword rule and resetPassword.schema.ts.
  */
 export function generateStrongPassword(length = 16): string {
     const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const lowercase = 'abcdefghijklmnopqrstuvwxyz';
     const numbers = '0123456789';
-    const special = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+    const special = '@#$!%*?&';
     const all = uppercase + lowercase + numbers + special;
 
     const randomChar = (chars: string) => chars[Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / (0xffffffff + 1)) * chars.length)];

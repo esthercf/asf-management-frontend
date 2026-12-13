@@ -34,9 +34,9 @@
 
       <div class="sidebar-footer">
         <div class="user-chip">
-          <div class="avatar avatar-coral">JS</div>
+          <div class="avatar avatar-coral">{{ auth.initials }}</div>
           <div class="user-chip-info">
-            <div class="name">{{ t('staff.nav.staffLabel') }}</div>
+            <div class="name">{{ auth.displayName ?? t('staff.nav.staffLabel') }}</div>
             <div class="role">{{ t('staff.nav.adminLabel') }}</div>
           </div>
         </div>
@@ -934,6 +934,7 @@ const BOOKING_WRITES_ENABLED = false
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(() => {
+  void auth.loadDisplayName();
   loadUsersSelector();
   if (BOOKING_WRITES_ENABLED) loadAvailability();
   loadRooms();

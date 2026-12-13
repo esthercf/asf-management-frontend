@@ -9,11 +9,12 @@ export interface SessionDto {
 export interface AuthState {
   userId: string | null
   roles: RoleType[]
+  displayName: string | null
 }
 
 
 export interface LoginDto {
-  email:    string
+  email: string
   password: string
 }
 
