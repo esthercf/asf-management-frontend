@@ -456,6 +456,7 @@ const es: AppLocale = {
     TooManyRequests: 'Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.',
     PurchaseStudentNotContestantError: 'Este correo pertenece a una cuenta que no es concursante.',
     RehearsalTrackClashError: 'Dos pistas del mismo día comparten sala o pianista.',
+    LoginForbiddenError: '@:auth.login.error.noAccess',
   },
   manager: {
     faq: {

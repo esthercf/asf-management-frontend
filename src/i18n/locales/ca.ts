@@ -456,6 +456,7 @@ const ca: AppLocale = {
     TooManyRequests: 'Massa intents. Espera 15 minuts i torna-ho a provar.',
     PurchaseStudentNotContestantError: 'Aquest correu és d\'un compte que no és concursant.',
     RehearsalTrackClashError: 'Dues pistes del mateix dia comparteixen sala o pianista.',
+    LoginForbiddenError: '@:auth.login.error.noAccess',
   },
   manager: {
     faq: {
