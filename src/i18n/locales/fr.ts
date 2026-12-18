@@ -1157,6 +1157,7 @@ const fr: AppLocale = {
     },
     users: {
       validation: {
+        textTooLong: 'Le texte est trop long (120 caractères au maximum).',
         notesTooLong: 'Les notes sont trop longues (500 caractères au maximum).',
         firstnamesRequired: 'Le prénom est obligatoire.',
         surnamesRequired: 'Le nom de famille est obligatoire.',
@@ -1167,6 +1168,8 @@ const fr: AppLocale = {
         birthdateInvalid: "Ce n'est pas une date valide.",
         birthdateRange: 'La date de naissance ne peut pas être dans le futur ni antérieure à 1900.',
       },
+      teacherName: 'Professeur',
+      conservatory: 'Conservatoire',
       hasNotes: 'Cette personne a des notes',
       notes: 'Notes',
       notesHint: "Notes internes, visibles uniquement ici dans Manager (jamais dans les listes ni dans Booking). N'y écrivez pas de données de santé ni d'autres données sensibles.",

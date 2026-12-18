@@ -890,6 +890,7 @@ const es: AppLocale = {
     },
     users: {
       validation: {
+        textTooLong: 'El texto es demasiado largo (120 caracteres como máximo).',
         notesTooLong: 'Las notas son demasiado largas (500 caracteres como máximo).',
         firstnamesRequired: 'El nombre es obligatorio.',
         surnamesRequired: 'Los apellidos son obligatorios.',
@@ -902,6 +903,8 @@ const es: AppLocale = {
       },
       notes: 'Notas',
       hasNotes: 'Esta persona tiene notas',
+      teacherName: 'Profesor',
+      conservatory: 'Conservatorio',
       notesHint: 'Notas internas, visibles solo aquí en Manager (nunca en los listados ni en Reservas). No escribas datos de salud ni otros datos sensibles.',
       importRow: 'Fila {row}',
       rehearsalCategory: 'Categoría',

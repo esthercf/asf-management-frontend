@@ -498,6 +498,7 @@ const en = {
         users: {
             validation: {
                 notesTooLong: 'The notes are too long (500 characters at most).',
+                textTooLong: 'The text is too long (120 characters at most).',
                 firstnamesRequired: 'The first name is required.',
                 surnamesRequired: 'The surname is required.',
                 emailRequired: 'The email is required.',
@@ -509,6 +510,8 @@ const en = {
             },
             hasNotes: 'This person has notes',
             notes: 'Notes',
+            teacherName: 'Teacher',
+            conservatory: 'Conservatory',
             notesHint: 'Internal notes, visible only here in Manager (never in the lists or in Booking). Do not write health or other sensitive data.',
             importRow: 'Row {row}',
             rehearsalCategory: 'Category',
@@ -836,7 +839,7 @@ const en = {
             generateBatch: 'Generate & download batch',
 
         },
-                faq: {
+        faq: {
             title: 'Rules & FAQ',
             subtitle: 'What contestants read in Booking. English is required; other languages show English until translated.',
             create: 'New entry',

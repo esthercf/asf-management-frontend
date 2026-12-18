@@ -208,6 +208,20 @@
           <div class="form-group">
             <label class="form-label">{{ t('manager.users.folderCode') }}</label>
             <input class="form-input" v-model="form.folderCode" />
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">{{ t('manager.users.teacherName') }}</label>
+                <input class="form-input" :class="{ 'has-error': fieldErrors.teacherName }" v-model="form.teacherName"
+                  maxlength="120" />
+                <span v-if="fieldErrors.teacherName" class="field-error">{{ fieldErrors.teacherName }}</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ t('manager.users.conservatory') }}</label>
+                <input class="form-input" :class="{ 'has-error': fieldErrors.conservatory }" v-model="form.conservatory"
+                  maxlength="120" />
+                <span v-if="fieldErrors.conservatory" class="field-error">{{ fieldErrors.conservatory }}</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -511,6 +525,8 @@ interface FormState {
   surnames: string
   email: string
   folderCode: string
+  teacherName: string
+  conservatory: string
   phoneCode: string
   phoneNumber: string
   countryCode: CountryCode
@@ -531,6 +547,7 @@ interface FormState {
 function blankForm(): FormState {
   return {
     firstnames: '', surnames: '', email: '', folderCode: '',
+    teacherName: '', conservatory: '',
     phoneCode: '', phoneNumber: '',
     countryCode: CountryCode.AD, language: LanguageEnum.English,
     birthdate: '', notes: '', gender: GenderEnum.OTHER, tshirtEnum: TshirtEnum.M,
@@ -569,6 +586,8 @@ async function openEditModal(u: ManagerUserDto) {
     surnames: u.surnames,
     email: u.email,
     folderCode: u.folderCode ?? '',
+    teacherName: u.teacherName ?? '',
+    conservatory: u.conservatory ?? '',
     phoneCode: u.phoneCode ?? '',
     phoneNumber: u.phoneNumber ?? '',
     countryCode: u.countryCode,
@@ -613,6 +632,9 @@ async function saveUser() {
         firstnames: form.value.firstnames,
         surnames: form.value.surnames,
         folderCode: form.value.folderCode || undefined,
+        // Always sent: an empty text clears the field on the server
+        teacherName: form.value.teacherName.trim(),
+        conservatory: form.value.conservatory.trim(),
         phoneCode: form.value.phoneCode || undefined,
         phoneNumber: form.value.phoneNumber || undefined,
         countryCode: form.value.countryCode,
@@ -638,6 +660,8 @@ async function saveUser() {
         surnames: form.value.surnames,
         email: form.value.email,
         folderCode: form.value.folderCode || undefined,
+        teacherName: form.value.teacherName.trim() || undefined,
+        conservatory: form.value.conservatory.trim() || undefined,
         phoneCode: form.value.phoneCode,
         phoneNumber: form.value.phoneNumber || undefined,
         countryCode: form.value.countryCode,

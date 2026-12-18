@@ -36,11 +36,13 @@ export interface ManagerUserDto {
   birthdate?: string // ISO date string over the wire
   /** staff notes about the person: only present when ONE person is opened (never in the list) */
   notes?: string
-    /** true when the person has notes: the list carries only this yes/no, never the text */
+  /** true when the person has notes: the list carries only this yes/no, never the text */
   hasNotes?: boolean
   gender?: GenderEnum
   tshirtEnum?: TshirtEnum
   folderCode?: string
+  teacherName?: string
+  conservatory?: string
   roles: RoleType[]
   bookingTypeEnum: BookingTypeEnum[]
   // A student can hold several rehearsals now (one per category) —
@@ -72,6 +74,8 @@ export interface CreateManagerUserDto {
   gender: GenderEnum
   tshirtEnum: TshirtEnum
   folderCode?: string
+  teacherName?: string
+  conservatory?: string
   bookingTypeEnum: BookingTypeEnum[]
 }
 
@@ -90,12 +94,16 @@ export interface UpdateManagerUserDto {
   language?: LanguageEnum
   countryCode?: CountryCode
   phoneCode?: string
-    /** an empty text clears the notes; not sent = unchanged */
+  /** an empty text clears the notes; not sent = unchanged */
   notes?: string
   birthdate?: string
   gender?: GenderEnum
   tshirtEnum?: TshirtEnum
   folderCode?: string
+  /** an empty text clears it; not sent = unchanged */
+  teacherName?: string
+  /** an empty text clears it; not sent = unchanged */
+  conservatory?: string
   bookingTypeEnum?: BookingTypeEnum[]
 }
 

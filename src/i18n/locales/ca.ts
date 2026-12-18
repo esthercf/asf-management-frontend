@@ -1158,6 +1158,7 @@ const ca: AppLocale = {
     users: {
       validation: {
         notesTooLong: 'Les notes són massa llargues (500 caràcters com a màxim).',
+        textTooLong: 'El text és massa llarg (120 caràcters com a màxim).',
         firstnamesRequired: 'El nom és obligatori.',
         surnamesRequired: 'Els cognoms són obligatoris.',
         emailRequired: 'El correu electrònic és obligatori.',
@@ -1169,6 +1170,9 @@ const ca: AppLocale = {
       },
       notes: 'Notes',
       hasNotes: 'Aquesta persona té notes',
+
+      teacherName: 'Professor',
+      conservatory: 'Conservatori',
       notesHint: 'Notes internes, visibles només aquí a Manager (mai a les llistes ni a Reserves). No hi escriguis dades de salut ni altres dades sensibles.',
       importRow: 'Fila {row}',
       rehearsalCategory: 'Categoria',
