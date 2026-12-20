@@ -457,6 +457,14 @@ const fr: AppLocale = {
     PurchaseStudentNotContestantError: 'Cet e-mail appartient à un compte qui n\'est pas candidat.',
     RehearsalTrackClashError: 'Deux pistes du même jour partagent une salle ou un pianiste.',
     LoginForbiddenError: '@:auth.login.error.noAccess',
+    DocumentDateInvalidError: "L'une des dates n'est pas valide (format JJ/MM/AAAA).",
+    DocumentPeriodInvalidError: 'La date de fin est antérieure à la date de début.',
+    DocumentTemplateInvalidError: 'The document template cannot be used (missing or changed). Tell the administrator.',
+    DocumentSettingsMissingError: 'Save the shared values of the notification first.',
+    DocumentFileInvalidError: 'The Excel file could not be read: check it is an .xlsx with the template columns.',
+    DocumentNoRowsError: 'The Excel file has no people in it.',
+    DocumentTooManyRowsError: 'The Excel file has too many rows (200 at most).',
+    DocumentRowsInvalidError: 'Some rows have errors: nothing was generated. Fix them and try again.',
   },
   manager: {
     faq: {
@@ -1060,6 +1068,7 @@ const fr: AppLocale = {
     loginTagline: 'Andorra Sax Fest — Gestion',
     manage: 'Gérer',
     nav: {
+      documents: 'Documentation',
       faq: 'Règles et FAQ',
       programme: 'Programme',
       activities: 'Activités',
@@ -1078,7 +1087,36 @@ const fr: AppLocale = {
       diplomas: 'Diplômes',
     },
     panel: 'Tableau de bord de gestion',
-    // (b
+    documents: {
+      title: 'Documentation',
+      subtitle: 'Documents officiels remplis automatiquement pour chaque personne.',
+      shortTermWork: {
+        title: 'Notification de travaux de courte durée (T2 G017)',
+        settingsHint: 'Données communes à toutes les notifications de cette édition. Elles sont enregistrées et seront déjà là la prochaine fois.',
+        saved: 'Enregistré',
+        datesHint: "Facultatives. Utilisées pour les personnes qui n'ont pas leurs propres dates dans l'Excel.",
+        generateTitle: 'Generate the notifications',
+        generateHint: 'Upload the artists Excel file (one row per person). The saved shared values are used. A ZIP with one PDF per person is downloaded; nothing is stored.',
+        generate: 'Choose the Excel file and generate',
+        fields: {
+          companyName: "Nom de l'entreprise andorrane",
+          cassNumber: 'N° de la CASS',
+          companyPhone: 'Tél. fixe/mobile',
+          workType: 'Type de travail détaillé',
+          cnoCode: 'CNO',
+          startDate: 'Date de début',
+          endDate: 'Date de fin',
+          workAddress: 'Adresse où le travail sera effectué',
+          placeAndDate: 'Lieu et date',
+        },
+      },
+      validation: {
+        required: 'Ce champ est obligatoire.',
+        tooLong: 'Le texte est trop long.',
+        dateInvalid: 'Saisissez une date réelle au format JJ/MM/AAAA.',
+        endBeforeStart: 'La date de fin ne peut pas être antérieure à la date de début.',
+      },
+    },
     programme: {
       title: 'Programme',
       subtitle: 'Le programme du festival, jour par jour, à copier dans les diapositives. Il est généré à partir des événements, puis modifié séparément.',

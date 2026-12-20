@@ -247,7 +247,7 @@ export enum CountryCode {
   YT = "YT",
   ZA = "ZA",
   ZM = "ZM",
-  ZW = "ZW", 
+  ZW = "ZW",
   XX = "XX",//ISO-reserved placeholder for unknown
 }
 export enum GenderEnum {
@@ -256,7 +256,14 @@ export enum GenderEnum {
   OTHER = 'OTHER'
 }
 
+// Keep identical to TshirtEnum in asf-shared and the Manager backend
 export enum TshirtEnum {
+  KIDS_3_4 = '3-4',
+  KIDS_5_6 = '5-6',
+  KIDS_7_8 = '7-8',
+  KIDS_9_10 = '9-10',
+  KIDS_11_12 = '11-12',
+  XS = 'XS',
   S = 'S',
   M = 'M',
   L = 'L',

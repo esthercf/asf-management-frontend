@@ -53,6 +53,9 @@
       <div class="nav-item" :class="{ active: view === 'performanceOrder' }" @click="view = 'performanceOrder'">
         <span class="nav-icon">🎲</span> {{ t('manager.nav.performanceOrder') }}
       </div>
+      <div class="nav-item" :class="{ active: view === 'documents' }" @click="view = 'documents'">
+        <span class="nav-icon">🗂️</span> {{ t('manager.nav.documents') }}
+      </div>
       <div class="nav-item" :class="{ active: view === 'daySchedules' }" @click="view = 'daySchedules'">
         <span class="nav-icon">🗓️</span> {{ t('manager.nav.daySchedules') }}
       </div>
@@ -60,6 +63,7 @@
       <div class="nav-item" @click="router.push('/staff')">
         <span class="nav-icon">🏠</span> {{ t('manager.nav.bookingOversight') }}
       </div>
+
       <!-- Future sections: masterclass purchases, role management —
            not built yet, left out deliberately rather than added as
            non-functional stubs. -->
@@ -94,6 +98,7 @@
       <ManagerContestSettingsView v-if="view === 'contestSettings'" />
       <ManagerPerformanceOrderView v-if="view === 'performanceOrder'" />
       <ManagerDaySchedulesView v-if="view === 'daySchedules'" />
+      <ManagerDocumentsView v-if="view === 'documents'" />
     </main>
   </div>
 </template>
@@ -120,13 +125,14 @@ import ManagerContestSettingsView from '../components/ManagerContestSettingsView
 import ManagerPerformanceOrderView from '../components/ManagerPerformanceOrderView.vue'
 import ManagerDaySchedulesView from '../components/ManagerDaySchedulesView.vue'
 import ManagerFaqView from '../components/ManagerFaqView.vue'
+import ManagerDocumentsView from '../components/ManagerDocumentsView.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const sessionApi = useSessionApi()
 
-type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'faq' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules' | 'programme'
+type ViewName = 'home' | 'users' | 'festivalEvents' | 'eventStyles' | 'activities' | 'scheduleGen' | 'bookingLimits' | 'faq' | 'purchases' | 'diplomas' | 'rehearsals' | 'contestSettings' | 'performanceOrder' | 'daySchedules' | 'programme' | 'documents'
 const view = ref<ViewName>('home')
 
 async function logout() {

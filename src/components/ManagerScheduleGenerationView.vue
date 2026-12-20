@@ -34,7 +34,7 @@
     <h2 class="section-title">{{ t('manager.scheduleGen.userTitle') }}</h2>
     <p class="gen-desc">{{ t('manager.scheduleGen.userDesc') }}</p>
     <div class="search-wrap">
-      <input class="form-input" v-model="userQuery" :placeholder="t('manager.scheduleGen.studentSearchPlaceholder')"
+      <input class="form-input" v-model="userQuery" :disabled="!category" :placeholder="t('manager.scheduleGen.studentSearchPlaceholder')"
         @input="onUserQueryChange" @focus="showResults = true" @blur="onBlur" />
       <div v-if="showResults && userResults.length > 0" class="results-dropdown">
         <button v-for="u in userResults" :key="u.id" type="button" class="result-row" @mousedown.prevent="pickUser(u)">
@@ -58,7 +58,7 @@
     <h2 class="section-title">{{ t('manager.scheduleGen.batchTitle') }}</h2>
     <p class="gen-desc">{{ t('manager.scheduleGen.batchDesc') }}</p>
     <div class="search-wrap">
-      <input class="form-input" v-model="batchQuery" :placeholder="t('manager.users.searchPlaceholder')"
+      <input class="form-input" v-model="batchQuery" :disabled="!category" :placeholder="t('manager.users.searchPlaceholder')"
         @input="onBatchQueryChange" @focus="showBatchResults = true" @blur="onBatchBlur" />
       <div v-if="showBatchResults && batchResults.length > 0" class="results-dropdown">
         <button v-for="u in batchResults" :key="u.id" type="button" class="result-row"
@@ -129,7 +129,7 @@
 </template>>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { client } from '../services/http.client'
 import { useManagerUserApi } from '../composables/useManagerUserApi'
@@ -137,6 +137,7 @@ import { extractErrorMessage } from '../utiles/error.utiles'
 import InlineSpinner from './InlineSpinner.vue'
 import type { ManagerUserBaseDto } from '../types/manager-user.types'
 import { SCHEDULE_CATEGORIES } from '../constants/scheduleCategories'
+import type { BookingTypeEnum } from '../enums/booking.enum'
 
 const { t } = useI18n()
 const userApi = useManagerUserApi()
@@ -208,7 +209,9 @@ let userDebounce: ReturnType<typeof setTimeout> | undefined
 
 async function searchUsers(query: string): Promise<ManagerUserBaseDto[]> {
   if (query.trim().length < 2) return []
-  const data = await userApi.getUsers({ page: 1, limit: 10, textFilter: query.trim() })
+  // Only people of the chosen category (ALL is not a tag people have: then everyone)
+  const inCategory = category.value && category.value !== 'ALL' ? [category.value as BookingTypeEnum] : undefined
+  const data = await userApi.getUsers({ page: 1, limit: 10, textFilter: query.trim(), bookingTypeEnum: inCategory })
   return (data?.data ?? []).map(u => ({ id: u.id, email: u.email, firstnames: u.firstnames, surnames: u.surnames }))
 }
 
@@ -295,6 +298,16 @@ async function generateBatch() {
     generatingBatch.value = false
   }
 }
+
+// A new category invalidates whoever was picked for the previous one
+watch(category, () => {
+  pickedUser.value = null
+  batchUsers.value = []
+  userResults.value = []
+  batchResults.value = []
+  userQuery.value = ''
+  batchQuery.value = ''
+})
 
 // ── Artists & jury (the tuner counts as an artist) ──────────────────────
 const artistQuery = ref('')
