@@ -42,7 +42,7 @@ export const userFormSchema = (opts: { editing: boolean }) =>
             countryCode: z.nativeEnum(CountryCode, { message: K + 'chooseOption' }),
             language: z.nativeEnum(LanguageEnum, { message: K + 'chooseOption' }),
             birthdate: z.string(),
-            notes: z.string().max(500, { message: K + 'notesTooLong' }),
+            notes: z.string().max(5000, { message: K + 'notesTooLong' }),
             teacherName: z.string().trim().max(120, { message: K + 'textTooLong' }),
             conservatory: z.string().trim().max(120, { message: K + 'textTooLong' }),
             gender: z.nativeEnum(GenderEnum, { message: K + 'chooseOption' }),

@@ -344,7 +344,7 @@ async function reload() {
     const data = await api.getFiltered({
       page: page.value,
       limit,
-      teacherName: teacherNameFilter.value || undefined,
+      search: teacherNameFilter.value || undefined,
       type: typeFilter.value,
       userIds: selectedUserIds.value.length > 0 ? selectedUserIds.value : undefined,
     })

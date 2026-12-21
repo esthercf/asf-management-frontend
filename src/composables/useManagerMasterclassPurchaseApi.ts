@@ -17,6 +17,8 @@ export interface ImportPurchasesResult {
   skipped: number
   /** Rows saved as PENDING purchases (no free masterclass found), with the reason. */
   pending: { row: number; reason: string }[]
+    /** Rows imported, but with something to check by hand (e.g. a note that did not fit) */
+  warnings?: { row: number; reason: string }[]
 }
 export function useManagerMasterclassPurchaseApi() {
 
@@ -35,6 +37,7 @@ export function useManagerMasterclassPurchaseApi() {
     if (filters.activityId) q.set('activityId', filters.activityId)
     if (filters.status) q.set('status', filters.status)
     if (filters.unassignedOnly) q.set('unassignedOnly', 'true')
+    if (filters.search) q.set('search', filters.search)
     q.set('page', String(filters.page ?? 1))
     q.set('limit', String(filters.limit ?? 20))
     return client.get<DatatableResult<MasterclassPurchaseDto>>(`/masterclass-purchases?${q}`).then(r => r.data)

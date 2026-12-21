@@ -31,6 +31,7 @@ export function useManagerActivityApi() {
     if (filters.toDate) q.set('toDate', filters.toDate)
     filters.userIds?.forEach(id => q.append('userIds', id))
     if (filters.freeOnly) q.set('freeOnly', 'true')
+    if (filters.search) q.set('search', filters.search)
     q.set('page', String(filters.page ?? 1))
     q.set('limit', String(filters.limit ?? 20))
     return client.get<DatatableResult<ActivityDto>>(`/activities?${q}`).then(r => r.data)

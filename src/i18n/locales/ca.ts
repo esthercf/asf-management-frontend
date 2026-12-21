@@ -426,6 +426,7 @@ const ca: AppLocale = {
     OrderReferenceAlreadyUsedError: 'Ja hi ha una altra compra amb aquesta referència de comanda.',
     NotAMasterclassError: "L'activitat seleccionada no és una masterclass.",
     MasterclassAlreadySoldError: 'Aquesta masterclass ja està venuda a un altre estudiant.',
+    PurchaseWithoutStudentError: 'Aquesta compra encara no té alumne: assigna-li l\'alumne abans de donar-li una masterclass.',
     MasterclassSoldCannotDeleteError: 'Aquesta masterclass està venuda. Primer cancel·la o mou la seva compra.',
     MasterclassSlotTakenError: 'Aquest professor ja té una masterclass aquest dia a aquesta hora.',
     UserNotExistsError: 'Aquest usuari no existeix.',
@@ -662,6 +663,8 @@ const ca: AppLocale = {
       },
     },
     purchases: {
+      noStudent: 'Cap estudiant', noStudentHint: 'Aquesta compra no té cap estudiant (el nom no coincideix amb el compte del correu). Tria per a qui és; això només es pot fer una vegada.',
+      searchPlaceholder: 'Cerca per estudiant, professor, comanda o comentaris…',
       title: 'Compres de classes magistrals',
       subtitle: 'Fes el seguiment de les reserves de classes magistrals pagades: vincula cada compra amb la seva franja docent.',
       create: 'Nova compra',
@@ -675,7 +678,7 @@ const ca: AppLocale = {
       import: 'Import comandes',
       schedulingSection: 'Planificació',
       importSummary: 'Importació completada: {created} compres creades, {skipped} ja importades, {failed} amb errors.',
-      importPendingTitle: 'Desades com a pendents (encara no tenen cap masterclass lliure; assigna-n’hi una des de la llista):',
+      importPendingTitle: 'Importades, però cal revisar-les:',
       importErrorsTitle: 'Files no importades:',
       importRow: 'Fila {row}',
       roomShort: 'sala {room}',
@@ -709,6 +712,7 @@ const ca: AppLocale = {
         cancelled: 'Cancel·lada',
       },
       validation: {
+        commentsTooLong: 'Els comentaris són massa llargs (1500 caràcters com a màxim).',
         studentRequired: 'Si us plau, selecciona un estudiant.',
         priceInvalid: 'Fes servir un import de 0 o més, amb 2 decimals com a màxim.',
         currencyInvalid: 'Fes servir un codi de moneda de 3 lletres, com EUR.',
@@ -1170,6 +1174,14 @@ const ca: AppLocale = {
     },
     panel: 'Tauler de gestió',
     scheduleGen: {
+      notesTitle: 'Notes al peu del calendari',
+      notesDesc: 'Una nota per línia (màx. 10, de 200 caràcters). Surten al peu dels calendaris d\'aquesta categoria, tal com les escriviu.',
+      notesDescAll: 'Aquestes notes surten al peu de TOTS els calendaris, després de les de cada categoria.',
+      notesSaved: 'Desat',
+      validation: {
+        noteLineTooLong: 'Una línia és massa llarga (200 caràcters com a màxim).',
+        tooManyNoteLines: 'Massa línies (10 com a màxim).',
+      },
       batchDesc: 'Genera els calendaris personalitzats de diversos estudiants alhora, descarregats junts en un únic fitxer .zip.',
       batchTitle: 'Lot (diversos usuaris)',
       blankDesc: 'Genera el calendari compartit de la categoria sense classes magistrals personals incloses — útil per revisar la configuració del festival.',
@@ -1196,7 +1208,7 @@ const ca: AppLocale = {
     },
     users: {
       validation: {
-        notesTooLong: 'Les notes són massa llargues (500 caràcters com a màxim).',
+        notesTooLong: 'Les notes són massa llargues (5000 caràcters com a màxim).',
         textTooLong: 'El text és massa llarg (120 caràcters com a màxim).',
         firstnamesRequired: 'El nom és obligatori.',
         surnamesRequired: 'Els cognoms són obligatoris.',

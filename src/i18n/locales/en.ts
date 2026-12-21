@@ -425,6 +425,7 @@ const en = {
         OrderReferenceAlreadyUsedError: 'Another purchase already has this order reference.',
         NotAMasterclassError: 'The selected activity is not a masterclass.',
         MasterclassAlreadySoldError: 'This masterclass is already sold to another student.',
+        PurchaseWithoutStudentError: 'Aquesta compra encara no té alumne: assigna-li l\'alumne abans de donar-li una masterclass.',
         MasterclassSoldCannotDeleteError: 'This masterclass is sold. Cancel or move its purchase first.',
         MasterclassSlotTakenError: 'This teacher already has a masterclass on this day at this time.',
         UserNotExistsError: 'This user does not exist.',
@@ -536,7 +537,7 @@ const en = {
         },
         users: {
             validation: {
-                notesTooLong: 'The notes are too long (500 characters at most).',
+                notesTooLong: 'The notes are too long (5000 characters at most).',
                 textTooLong: 'The text is too long (120 characters at most).',
                 firstnamesRequired: 'The first name is required.',
                 surnamesRequired: 'The surname is required.',
@@ -784,6 +785,7 @@ const en = {
             },
         },
         activities: {
+            searchPlaceholder: 'Search by teacher name, student name, email or folder code…',
             studentSearchPlaceholder: 'Search the student by name, email or folder code…',
             "teacherFromList": "From the list",
             "teacherOutside": "Outside (no account)",
@@ -795,7 +797,6 @@ const en = {
             import: 'Import',
             title: 'Activities',
             subtitle: 'Masterclasses and workshops — teacher slots, optionally linked to a student.',
-            searchPlaceholder: 'Search by teacher name…',
             create: 'New activity',
             createTitle: 'Create activity',
             editTitle: 'Edit activity',
@@ -854,6 +855,14 @@ const en = {
             },
         },
         scheduleGen: {
+            validation: {
+                noteLineTooLong: 'A line is too long (200 characters at most).',
+                tooManyNoteLines: 'Too many lines (10 at most).'
+            },
+            notesTitle: 'Notes at the bottom of the schedule',
+            notesDesc: 'One note per line (max. 10, 200 characters each). They appear at the bottom of this category\'s schedules, exactly as written.',
+            notesDescAll: 'These notes appear at the bottom of EVERY schedule, after each category\'s own.',
+            notesSaved: 'Saved',
             title: 'Generate schedules',
             subtitle: 'Export personalized or category-wide schedules as Excel files, matching the festival\'s real layout and colors.',
             category: 'Category',
@@ -951,6 +960,8 @@ const en = {
             comments: 'Comments (optional)',
         },
         purchases: {
+            noStudent: 'No student', noStudentHint: 'This purchase has no student (the name did not match the e-mail\'s account). Choose who it is for; this can only be done once.',
+            searchPlaceholder: 'Search by student, teacher, order or comments…',
             title: 'Masterclass Purchases',
             subtitle: 'Track paid masterclass bookings — link each purchase to its teaching slot.',
             create: 'New purchase',
@@ -964,7 +975,7 @@ const en = {
             schedulingSection: 'Scheduling',
             import: 'Import purchases',
             importSummary: 'Import complete: {created} purchases created, {skipped} already imported, {failed} failed.',
-            importPendingTitle: 'Saved as pending (no free masterclass for them yet; assign one from the list):',
+            importPendingTitle: 'Imported, but please check:',
             importErrorsTitle: 'Rows not imported:',
             importRow: 'Row {row}',
             roomShort: 'room {room}',
@@ -998,6 +1009,7 @@ const en = {
                 cancelled: 'Cancelled',
             },
             validation: {
+                commentsTooLong: 'The comments are too long (1500 characters at most).',
                 studentRequired: 'Please select a student.',
                 priceInvalid: 'Use an amount of 0 or more, with at most 2 decimals.',
                 currencyInvalid: 'Use a 3-letter currency code, like EUR.',

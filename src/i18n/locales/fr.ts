@@ -426,6 +426,7 @@ const fr: AppLocale = {
     UnknownScheduleCategoryError: 'Catégorie de planning inconnue.',
     OrderReferenceAlreadyUsedError: 'Un autre achat a déjà cette référence de commande.',
     NotAMasterclassError: 'L’activité choisie n’est pas une masterclass.',
+    PurchaseWithoutStudentError: 'Cet achat n’a pas encore d’étudiant assigné : assignez-lui un étudiant avant de lui donner une masterclass.',
     MasterclassAlreadySoldError: 'Cette masterclass est déjà vendue à un autre élève.',
     MasterclassSoldCannotDeleteError: 'Cette masterclass est vendue. Annule ou déplace d’abord son achat.',
     MasterclassSlotTakenError: 'Ce professeur a déjà une masterclass ce jour-là à cette heure.',
@@ -718,6 +719,8 @@ const fr: AppLocale = {
       title: 'Événements du festival',
     },
     purchases: {
+      noStudent: 'Aucun étudiant', noStudentHint: 'Cet achat n\'a pas d\'étudiant (le nom ne correspond pas au compte du courriel). Choisissez pour qui il est ; cela ne peut être fait qu\'une seule fois.',
+      searchPlaceholder: 'Rechercher par étudiant, professeur, commande ou commentaires…',
       title: 'Achats de masterclasses',
       subtitle: "Suivez les réservations de masterclasses payées et associez chaque achat à son créneau d'enseignement.",
       create: 'Nouvel achat',
@@ -731,7 +734,7 @@ const fr: AppLocale = {
       schedulingSection: 'Planification',
       import: 'Importer les achats',
       importSummary: 'Import terminé : {created} achats créés, {skipped} déjà importés, {failed} en échec.',
-      importPendingTitle: 'Enregistrés en attente (pas encore de masterclass libre ; attribue-leur-en une depuis la liste) :',
+      importPendingTitle: 'Imported, but please check:',
       importErrorsTitle: 'Lignes non importées :',
       importRow: 'Ligne {row}',
       roomShort: 'salle {room}',
@@ -765,6 +768,7 @@ const fr: AppLocale = {
         cancelled: 'Annulé',
       },
       validation: {
+        commentsTooLong: 'Les commentaires sont trop longs (1500 caractères maximum).',
         studentRequired: 'Veuillez sélectionner un étudiant.',
         priceInvalid: 'Indique un montant de 0 ou plus, avec 2 décimales au maximum.',
         currencyInvalid: 'Utilise un code de devise de 3 lettres, comme EUR.',
@@ -1170,6 +1174,13 @@ const fr: AppLocale = {
       },
     },
     scheduleGen: {
+      validation: {
+        noteLineTooLong: 'Une ligne est trop longue (200 caractères maximum).',
+        tooManyNoteLines: 'Trop de lignes (10 maximum).',
+      }, notesTitle: 'Notes en bas du planning',
+      notesDesc: 'Une note par ligne (max. 10, de 200 caractères). Elles apparaissent en bas des plannings de cette catégorie, telles quelles.',
+      notesDescAll: 'Ces notes apparaissent en bas de TOUS les plannings, après celles de chaque catégorie.',
+      notesSaved: 'Enregistré',
       batchDesc: 'Générez les calendriers personnalisés de plusieurs étudiants à la fois, téléchargés ensemble dans un seul fichier .zip.',
       batchTitle: 'Lot (plusieurs utilisateurs)',
       blankDesc: 'Générez le calendrier partagé de la catégorie sans masterclasses personnelles ajoutées — utile pour vérifier la configuration du festival.',
@@ -1196,7 +1207,7 @@ const fr: AppLocale = {
     users: {
       validation: {
         textTooLong: 'Le texte est trop long (120 caractères au maximum).',
-        notesTooLong: 'Les notes sont trop longues (500 caractères au maximum).',
+        notesTooLong: 'Les notes sont trop longues (5000 caractères au maximum).',
         firstnamesRequired: 'Le prénom est obligatoire.',
         surnamesRequired: 'Le nom de famille est obligatoire.',
         emailRequired: "L'adresse e-mail est obligatoire.",

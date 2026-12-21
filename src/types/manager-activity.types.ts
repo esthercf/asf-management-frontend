@@ -85,4 +85,6 @@ export interface GetActivitiesFilterDto {
   userIds?: string[]
   /** Only activities without a student (for masterclasses: not sold yet). */
   freeOnly?: boolean
+   /** One search box: teacher name or e-mail, student e-mail, folder code or label */
+  search?: string
 }

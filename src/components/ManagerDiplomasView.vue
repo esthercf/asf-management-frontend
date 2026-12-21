@@ -368,7 +368,7 @@ async function searchActivities() {
     // a manager browsing one teacher's full masterclass roster needs to
     // see everyone, not just the first page.
     const data = await activityApi.getFiltered({
-      teacherName: activityTeacherFilter.value.trim(),
+      search: activityTeacherFilter.value.trim() || undefined,
       type: ActivityTypeEnum.MASTERCLASS,
       page: 1,
       limit: 1000,

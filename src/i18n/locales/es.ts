@@ -435,6 +435,7 @@ const es: AppLocale = {
     RehearsalDayNotFoundError: 'Este día de ensayo no existe en el tablero.',
     OrderReferenceAlreadyUsedError: 'Ya hay otra compra con esta referencia de pedido.',
     NotAMasterclassError: 'La actividad seleccionada no es una masterclass.',
+    PurchaseWithoutStudentError: 'Esta compra aún no tiene estudiante: asígnale el estudiante antes de darle una masterclass.',
     MasterclassAlreadySoldError: 'Esta masterclass ya está vendida a otro estudiante.',
     MasterclassSoldCannotDeleteError: 'Esta masterclass está vendida. Primero cancela o mueve su compra.',
     MasterclassSlotTakenError: 'Este profesor ya tiene una masterclass ese día a esa hora.',
@@ -780,6 +781,8 @@ const es: AppLocale = {
       noActivitiesFound: 'No se encontraron clases magistrales para ese profesor.',
     },
     purchases: {
+      noStudent: 'No student', noStudentHint: 'This purchase has no student (the name did not match the e-mail\'s account). Choose who it is for; this can only be done once.',
+      searchPlaceholder: 'Buscar por estudiante, profesor, pedido o comentarios…',
       title: 'Compras de clases magistrales',
       subtitle: 'Controla las reservas de clases magistrales pagadas y vincula cada compra con su turno de enseñanza.',
       create: 'Nueva compra',
@@ -793,7 +796,7 @@ const es: AppLocale = {
       schedulingSection: 'Programación',
       import: 'Importar compras',
       importSummary: 'Importación completada: {created} compras creadas, {skipped} ya importadas, {failed} con errores.',
-      importPendingTitle: 'Guardadas como pendientes (aún no tienen ninguna masterclass libre; asígnales una desde la lista):',
+      importPendingTitle: 'Importadas, pero hay que revisarlas:',
       importErrorsTitle: 'Filas no importadas:',
       importRow: 'Fila {row}',
       roomShort: 'sala {room}',
@@ -827,6 +830,7 @@ const es: AppLocale = {
         cancelled: 'Cancelada',
       },
       validation: {
+        commentsTooLong: 'Los comentarios son demasiado largos (1500 caracteres como máximo).',
         studentRequired: 'Selecciona un estudiante.',
         priceInvalid: 'Usa un importe de 0 o más, con 2 decimales como máximo.',
         currencyInvalid: 'Usa un código de moneda de 3 letras, como EUR.',
@@ -903,7 +907,16 @@ const es: AppLocale = {
       },
     },
     panel: 'Panel de gestión',
+
     scheduleGen: {
+      notesTitle: 'Notas al pie del calendario',
+      notesDesc: 'Una nota por línea (máx. 10, de 200 caracteres). Salen al pie de los calendarios de esta categoría, tal como las escribís.',
+      notesDescAll: 'Estas notas salen al pie de TODOS los calendarios, después de las de cada categoría.',
+      notesSaved: 'Guardado',
+      validation: {
+        noteLineTooLong: 'Una línea es demasiado larga (200 caracteres como máximo).',
+        tooManyNoteLines: 'Demasiadas líneas (10 como máximo).',
+      },
       batchDesc: 'Genera calendarios personalizados para varios estudiantes a la vez, descargados juntos en un único archivo .zip.',
       batchTitle: 'Lote (varios usuarios)',
       blankDesc: 'Genera el calendario compartido de la categoría sin clases magistrales personales incluidas — útil para revisar la configuración del festival.',
@@ -930,7 +943,7 @@ const es: AppLocale = {
     users: {
       validation: {
         textTooLong: 'El texto es demasiado largo (120 caracteres como máximo).',
-        notesTooLong: 'Las notas son demasiado largas (500 caracteres como máximo).',
+        notesTooLong: 'Las notas son demasiado largas (5000 caracteres como máximo).',
         firstnamesRequired: 'El nombre es obligatorio.',
         surnamesRequired: 'Los apellidos son obligatorios.',
         emailRequired: 'El correo electrónico es obligatorio.',

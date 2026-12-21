@@ -11,6 +11,10 @@
   </div>
 
   <div class="section-row">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input :placeholder="t('manager.purchases.searchPlaceholder')" v-model="searchText" @input="debouncedReload" />
+    </div>
     <select class="form-input filter-select" v-model="statusFilter" @change="reload">
       <option :value="undefined">{{ t('manager.purchases.filters.allStatus') }}</option>
       <option v-for="s in statusOptions" :key="s" :value="s">{{ statusLabel(s) }}</option>
@@ -44,6 +48,14 @@
       <ul class="import-errors">
         <li v-for="p in importResult.pending" :key="'p' + p.row">
           {{ t('manager.purchases.importRow', { row: p.row }) }}: {{ p.reason }}
+        </li>
+      </ul>
+    </template>
+    <template v-if="importResult.warnings?.length">
+      <p>{{ t('manager.purchases.importWarningsTitle') }}</p>
+      <ul class="import-warnings">
+        <li v-for="w in importResult.warnings" :key="'w' + w.row">
+          {{ t('manager.purchases.importRow', { row: w.row }) }}: {{ w.reason }}
         </li>
       </ul>
     </template>
@@ -83,6 +95,7 @@
           <td>
             <strong>{{ p.studentRawName }}</strong>
             <div class="muted-text">{{ p.studentEmail }}</div>
+            <span v-if="!p.studentId" class="badge badge-coral">{{ t('manager.purchases.noStudent') }}</span>
           </td>
           <td>
             <span v-if="shownSlot(p).teacherRawName">{{ shownSlot(p).teacherRawName }}</span>
@@ -137,6 +150,12 @@
         <div v-else class="form-group">
           <label class="form-label">{{ t('manager.purchases.student') }}</label>
           <div class="static-value">{{ editingPurchase.studentRawName }} — {{ editingPurchase.studentEmail }}</div>
+          <!-- A line without a student (its name didn't match the e-mail's account): choose who it is for, once -->
+          <template v-if="!editingPurchase.studentId">
+            <p class="field-hint">{{ t('manager.purchases.noStudentHint') }}</p>
+            <UserPicker v-model="assignedStudent" :roles="[RoleType.Contestant]"
+              :placeholder="t('manager.purchases.studentSearchPlaceholder')" />
+          </template>
         </div>
 
         <div v-if="editingPurchase" class="details-grid">
@@ -222,7 +241,9 @@
 
         <div class="form-group">
           <label class="form-label">{{ t('manager.purchases.columns.comments') }}</label>
-          <input class="form-input" v-model="form.comments" />
+          <input class="form-input" :class="{ 'has-error': fieldErrors.comments }" v-model="form.comments"
+            maxlength="1500" />
+          <span v-if="fieldErrors.comments" class="field-error">{{ fieldErrors.comments }}</span>
         </div>
 
         <!-- The masterclass is planned in advance (Activities import) and sold here. Without one,
@@ -316,7 +337,16 @@ const limit = 20
 const totalPages = ref(1)
 const statusFilter = ref<PurchaseStatusEnum | undefined>(undefined)
 const unassignedOnly = ref(false)
-
+const searchText = ref('')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+/** Reloads from page 1 once typing pauses, not on every key */
+function debouncedReload() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    page.value = 1
+    reload()
+  }, 350)
+}
 // ── Import ────────────────────────────────────────────────────────────
 const fileInput = ref<HTMLInputElement | null>(null)
 const importing = ref(false)
@@ -354,6 +384,7 @@ async function reload() {
       limit,
       status: statusFilter.value,
       unassignedOnly: unassignedOnly.value || undefined,
+      search: searchText.value.trim() || undefined,
     })
     purchases.value = data?.data ?? []
     totalPages.value = data?.metadata?.totalPages ?? 1
@@ -381,7 +412,8 @@ async function removePurchase(id: string) {
 
 // ── Student (create only): picked among contestants ──
 const pickedStudent = ref<PickedUser | null>(null)
-
+// ── Student (edit, only for a line without one): set once ──
+const assignedStudent = ref<PickedUser | null>(null)
 // ── Create/Edit modal ──────────────────────────────────────────────────
 const modalOpen = ref(false)
 const editingPurchase = ref<MasterclassPurchaseDto | null>(null)
@@ -456,6 +488,7 @@ function openCreateModal() {
 
 function openEditModal(p: MasterclassPurchaseDto) {
   editingPurchase.value = p
+  assignedStudent.value = null
   form.value = {
     price: p.price,
     currency: p.currency ?? '',
@@ -495,6 +528,7 @@ async function save() {
         : undefined
       await api.update(editingPurchase.value._id, {
         activityId: newActivityId,
+        studentId: assignedStudent.value?.id,
         // A pending purchase that gets a masterclass is scheduled now
         status: newActivityId && form.value.status === PurchaseStatusEnum.PENDING
           ? PurchaseStatusEnum.SCHEDULED
@@ -616,5 +650,12 @@ async function save() {
   padding-left: 1.25rem;
   font-size: .85rem;
   color: var(--red, #c00);
+}
+
+.import-warnings {
+  margin: .75rem 0;
+  padding-left: 1.25rem;
+  font-size: .85rem;
+  color: var(--amber, #a15c00);
 }
 </style>

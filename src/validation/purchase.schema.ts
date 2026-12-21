@@ -46,7 +46,7 @@ export function purchaseFormSchema(isCreate: boolean, currentActivityId?: string
                 .string()
                 .refine((v) => v === '' || isRealDate(v), { message: K + 'purchasedAtInvalid' })
                 .refine((v) => v === '' || v <= today(), { message: K + 'purchasedAtFuture' }),
-            comments: z.string(),
+            comments: z.string().max(1500, { message: K + 'commentsTooLong' }),
         })
         .superRefine((f, ctx) => {
             if (isCreate && !f.studentEmail) {

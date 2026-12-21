@@ -18,7 +18,22 @@
     </select>
     <span class="field-hint">{{ t('manager.scheduleGen.categoryHint') }}</span>
   </div>
-
+  <!-- Lines printed at the bottom of this category's schedules -->
+  <div v-if="category" class="card gen-card">
+    <h2 class="section-title">{{ t('manager.scheduleGen.notesTitle') }}</h2>
+    <p class="gen-desc">{{ category === 'ALL' ? t('manager.scheduleGen.notesDescAll') :
+      t('manager.scheduleGen.notesDesc') }}</p>
+    <textarea class="form-input" rows="4" v-model="notesText" :disabled="loadingNotes"
+      @input="notesSaved = false"></textarea>
+    <span v-if="notesError" class="field-error">{{ notesError }}</span>
+    <div style="display:flex; align-items:center; gap:.75rem; margin-top:.75rem;">
+      <button class="btn btn-primary" :disabled="loadingNotes || savingNotes" @click="saveNotes">
+        <InlineSpinner v-if="savingNotes" />
+        <span v-else>{{ t('common.save') }}</span>
+      </button>
+      <span v-if="notesSaved" class="gen-desc" style="margin:0;">✓ {{ t('manager.scheduleGen.notesSaved') }}</span>
+    </div>
+  </div>
   <!-- Blank / category-wide preview -->
   <div class="card gen-card">
     <h2 class="section-title">{{ t('manager.scheduleGen.blankTitle') }}</h2>
@@ -34,8 +49,9 @@
     <h2 class="section-title">{{ t('manager.scheduleGen.userTitle') }}</h2>
     <p class="gen-desc">{{ t('manager.scheduleGen.userDesc') }}</p>
     <div class="search-wrap">
-      <input class="form-input" v-model="userQuery" :disabled="!category" :placeholder="t('manager.scheduleGen.studentSearchPlaceholder')"
-        @input="onUserQueryChange" @focus="showResults = true" @blur="onBlur" />
+      <input class="form-input" v-model="userQuery" :disabled="!category"
+        :placeholder="t('manager.scheduleGen.studentSearchPlaceholder')" @input="onUserQueryChange"
+        @focus="showResults = true" @blur="onBlur" />
       <div v-if="showResults && userResults.length > 0" class="results-dropdown">
         <button v-for="u in userResults" :key="u.id" type="button" class="result-row" @mousedown.prevent="pickUser(u)">
           {{ u.firstnames }} {{ u.surnames }} — {{ u.email }}
@@ -58,8 +74,9 @@
     <h2 class="section-title">{{ t('manager.scheduleGen.batchTitle') }}</h2>
     <p class="gen-desc">{{ t('manager.scheduleGen.batchDesc') }}</p>
     <div class="search-wrap">
-      <input class="form-input" v-model="batchQuery" :disabled="!category" :placeholder="t('manager.users.searchPlaceholder')"
-        @input="onBatchQueryChange" @focus="showBatchResults = true" @blur="onBatchBlur" />
+      <input class="form-input" v-model="batchQuery" :disabled="!category"
+        :placeholder="t('manager.users.searchPlaceholder')" @input="onBatchQueryChange" @focus="showBatchResults = true"
+        @blur="onBatchBlur" />
       <div v-if="showBatchResults && batchResults.length > 0" class="results-dropdown">
         <button v-for="u in batchResults" :key="u.id" type="button" class="result-row"
           @mousedown.prevent="addBatchUser(u)">
@@ -126,7 +143,7 @@
       <span v-else>📄 {{ t('manager.scheduleGen.generateForArtist') }}</span>
     </button>
   </div>
-</template>>
+</template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
@@ -138,7 +155,9 @@ import InlineSpinner from './InlineSpinner.vue'
 import type { ManagerUserBaseDto } from '../types/manager-user.types'
 import { SCHEDULE_CATEGORIES } from '../constants/scheduleCategories'
 import type { BookingTypeEnum } from '../enums/booking.enum'
-
+import { RoleType } from '../enums/roles.enum'
+import { useScheduleCategoryNotesApi } from '../composables/useScheduleCategoryNotesApi'
+import { scheduleNotesSchema } from '../validation/schedule-notes.schema'
 const { t } = useI18n()
 const userApi = useManagerUserApi()
 
@@ -180,6 +199,56 @@ async function downloadFile(url: string, options: RequestInit, fallbackFilename:
   URL.revokeObjectURL(link.href)
 }
 
+// ── Notes at the bottom of the category's schedules ────────────────────
+const notesApi = useScheduleCategoryNotesApi()
+const notesText = ref('')
+const loadingNotes = ref(false)
+const savingNotes = ref(false)
+const notesSaved = ref(false)
+const notesError = ref('')
+
+async function loadNotes(forCategory: string) {
+  notesText.value = ''
+  notesError.value = ''
+  notesSaved.value = false
+  if (!forCategory) return
+  loadingNotes.value = true
+  try {
+    const lines = await notesApi.get(forCategory)
+    // Only if it's still the chosen category (an older answer may arrive late)
+    if (category.value === forCategory) notesText.value = lines.join('\n')
+  } catch (e) {
+    if (category.value === forCategory) notesError.value = extractErrorMessage(e)
+  } finally {
+    if (category.value === forCategory) loadingNotes.value = false
+  }
+}
+
+async function saveNotes() {
+  notesError.value = ''
+  notesSaved.value = false
+  // One line per row; empty rows don't count
+  const lines = notesText.value.split('\n').map(l => l.trim()).filter(Boolean)
+  const check = scheduleNotesSchema.safeParse(lines)
+  if (!check.success) {
+    notesError.value = t(check.error.issues[0].message)
+    return
+  }
+  const forCategory = category.value
+  savingNotes.value = true
+  try {
+    const saved = await notesApi.save(forCategory, lines)
+    if (category.value === forCategory) {
+      notesText.value = saved.join('\n')
+      notesSaved.value = true
+    }
+  } catch (e) {
+    notesError.value = extractErrorMessage(e)
+  } finally {
+    savingNotes.value = false
+  }
+}
+
 // ── Blank ──────────────────────────────────────────────────────────────
 const generatingBlank = ref(false)
 
@@ -212,6 +281,12 @@ async function searchUsers(query: string): Promise<ManagerUserBaseDto[]> {
   // Only people of the chosen category (ALL is not a tag people have: then everyone)
   const inCategory = category.value && category.value !== 'ALL' ? [category.value as BookingTypeEnum] : undefined
   const data = await userApi.getUsers({ page: 1, limit: 10, textFilter: query.trim(), bookingTypeEnum: inCategory })
+  return (data?.data ?? []).map(u => ({ id: u.id, email: u.email, firstnames: u.firstnames, surnames: u.surnames }))
+}
+/** The artists card: artists (the tuner too) and jury, whatever student category is chosen above */
+async function searchArtists(query: string): Promise<ManagerUserBaseDto[]> {
+  if (query.trim().length < 2) return []
+  const data = await userApi.getUsers({ page: 1, limit: 10, textFilter: query.trim(), roleType: [RoleType.Artist, RoleType.Jury] })
   return (data?.data ?? []).map(u => ({ id: u.id, email: u.email, firstnames: u.firstnames, surnames: u.surnames }))
 }
 
@@ -299,14 +374,14 @@ async function generateBatch() {
   }
 }
 
-// A new category invalidates whoever was picked for the previous one
-watch(category, () => {
+watch(category, (newCategory) => {
   pickedUser.value = null
   batchUsers.value = []
   userResults.value = []
   batchResults.value = []
   userQuery.value = ''
   batchQuery.value = ''
+  loadNotes(newCategory)
 })
 
 // ── Artists & jury (the tuner counts as an artist) ──────────────────────
@@ -326,7 +401,7 @@ const artistHasContent = () => artistMasterclasses.value || artistLinked.value |
 function onArtistQueryChange() {
   if (artistDebounce) clearTimeout(artistDebounce)
   artistDebounce = setTimeout(async () => {
-    artistResults.value = await searchUsers(artistQuery.value).catch(() => [])
+    artistResults.value = await searchArtists(artistQuery.value).catch(() => [])
   }, 300)
 }
 

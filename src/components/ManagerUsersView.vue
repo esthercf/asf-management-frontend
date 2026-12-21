@@ -293,7 +293,7 @@
         <div class="form-group">
           <label class="form-label">{{ t('manager.users.notes') }}</label>
           <textarea class="form-input" :class="{ 'has-error': fieldErrors.notes }" v-model="form.notes" rows="3"
-            maxlength="500"></textarea>
+            maxlength="5000"></textarea>
           <span v-if="fieldErrors.notes" class="field-error">{{ fieldErrors.notes }}</span>
           <p class="muted-text" style="margin:.25rem 0 0;">{{ t('manager.users.notesHint') }}</p>
         </div>

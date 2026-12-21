@@ -51,6 +51,8 @@ export interface UpdateMasterclassPurchaseDto {
   price?: number
   currency?: string
   comments?: string
+  /** Sets the student of a line that has none (once) */
+  studentId?: string
 }
 
 export interface GetMasterclassPurchasesFilterDto {
@@ -58,6 +60,8 @@ export interface GetMasterclassPurchasesFilterDto {
   activityId?: string
   status?: PurchaseStatusEnum
   unassignedOnly?: boolean
+  /** One search box: student, teacher, order code or comments */
+  search?: string
   page?: number
   limit?: number
 }
